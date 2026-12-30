@@ -159,7 +159,7 @@ struct VoiceStart: View {
         .fileImporter(isPresented: $files, allowedContentTypes: [.audio, .movie]) { r in if case .success(let u) = r { Task { if let c = await Sounds.audio(from: u) { build(c) } else { trouble = "That file has no sound Stillway can read." } } } }
         .alert(trouble ?? "", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} }
     }
-    var head: (String, String) { switch rec.state { case .recording: ("Listening.", "Take your time."); case .paused: ("Paused.", "Go on when you’re ready."); case .done: ("\(Say.length(rec.length).capitalizedFirst).", "Listen, or start over."); default: ("Tell your story out loud.", "Then add photos to it.") } }
+    var head: (String, String) { switch rec.state { case .recording: ("Listening.", "Take your time."); case .paused: ("Paused.", "Continue when you’re ready."); case .done: ("\(Say.length(rec.length).capitalizedFirst).", "Listen, or start over."); default: ("Tell your story out loud.", "Then add photos to it.") } }
     func build(_ u: URL) {
         working = "Writing down your words"
         Task {
@@ -205,7 +205,7 @@ struct RecordFoot: View {
     var body: some View {
         switch rec.state {
         case .recording: HStack(spacing: 10) { Button("Pause") { rec.pause() }.buttonStyle(Soft()); Button("Stop") { rec.stop() }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("stop") }
-        case .paused: HStack(spacing: 10) { Button("Stop") { rec.stop() }.buttonStyle(Soft()); Button("Go on") { Task { await rec.start() } }.buttonStyle(Lamp(wide: true)) }
+        case .paused: HStack(spacing: 10) { Button("Stop") { rec.stop() }.buttonStyle(Soft()); Button("Continue") { Task { await rec.start() } }.buttonStyle(Lamp(wide: true)) }
         case .done: HStack(spacing: 10) { Button("Again") { play?.stop(); rec.forget() }.buttonStyle(Soft()); Button("Listen") { if let u = rec.url { play = try? AVAudioPlayer(contentsOf: u); play?.play() } }.buttonStyle(Soft()); Button(use) { play?.stop(); done() }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("use") }
         case .denied: Button("Open the iPhone’s Settings") { Denied.settings() }.buttonStyle(Lamp(wide: true))
         default: Button { Task { await rec.start() } } label: { HStack(spacing: 10) { Dot(.change, 9); Text("Record") } }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("record")

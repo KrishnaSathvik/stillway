@@ -52,7 +52,7 @@ struct Home: View {
                                 .overlay(alignment: .top) { if !front { LinearGradient(colors: [.black.opacity(0.62), .black.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom).frame(height: 66).clipShape(RoundedRectangle(cornerRadius: 6)).allowsHitTesting(false) } }
                                 .overlay(alignment: .topLeading) { if !front { Text(f.title).font(.smallStrong).foregroundStyle(.white).lineLimit(1).shadow(color: .black.opacity(0.55), radius: 5).padding(.horizontal, 12).padding(.top, 22) } }
                                 .overlay(alignment: .bottomLeading) { if front, f.stage == .made { Image(systemName: "play.fill").font(.system(size: 14)).foregroundStyle(Color(white: 0.06)).offset(x: 1).frame(width: 40, height: 40).background(.white, in: Circle()).padding(12) } }
-                                .overlay(alignment: .bottomLeading) { if front, f.stage == .plan { HStack(spacing: 7) { Text("Go on"); Icon("arrow.right", 13, .medium) }.font(.strong).foregroundStyle(Color(white: 0.06)).padding(.horizontal, 17).frame(height: 40).background(.white, in: Capsule()).padding(12) } }
+                                .overlay(alignment: .bottomLeading) { if front, f.stage == .plan { HStack(spacing: 7) { Text("Continue"); Icon("arrow.right", 13, .medium) }.font(.strong).foregroundStyle(Color(white: 0.06)).padding(.horizontal, 17).frame(height: 40).background(.white, in: Capsule()).padding(12) } }
                             if front { Caption(film: f).frame(width: ww, alignment: .leading).padding(.top, 10) }
                         }
                     }.buttonStyle(Bare()).offset(x: w * at * (1 - y / last), y: y).accessibilityLabel("\(f.title). \(Caption.state(f))").accessibilityIdentifier(front ? "film-newest" : "film-older")
@@ -72,7 +72,7 @@ struct WaysSheet: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         Sheet("What do you have?") {
-            way("A text", "Paste it or open a file. A voice reads it, word for word.", "text.alignleft", .script).accessibilityIdentifier("from-Script")
+            way("Something you wrote", "Paste it or open a file. A voice reads it, word for word.", "text.alignleft", .script).accessibilityIdentifier("from-Script")
             way("Your voice", "Tell it out loud, then add photos to it.", "mic", .voice).accessibilityIdentifier("from-Voice")
             way("Videos", "Stillway finds the best moment in each one.", "play.rectangle", .clips).accessibilityIdentifier("from-Clips")
         }

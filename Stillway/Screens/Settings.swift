@@ -253,7 +253,7 @@ struct CopyVoiceScreen: View {
         } foot: {
             if studio.prefs.copiedVoice == nil, studio.keys[.elevenLabs] != nil {
                 if working { HStack(spacing: 10) { ProgressView(); Text("Making the copy").font(.body2) }.frame(minHeight: 52) }
-                else { RecordFoot(rec: rec, use: "Go on") { if !mine { trouble = "First say that it’s your own voice." } else if rec.length < 20 { trouble = "Read a little more, at least 20 seconds." } else { asking = true } } }
+                else { RecordFoot(rec: rec, use: "Continue") { if !mine { trouble = "First say that it’s your own voice." } else if rec.length < 20 { trouble = "Read a little more, at least 20 seconds." } else { asking = true } } }
             }
         }
         .confirmationDialog(studio.prefs.copiedVoice == nil ? "Send this recording to ElevenLabs? It makes a copy of your voice and keeps both in your account there. Your plan with them decides what it costs." : "Delete the copy of your voice? Films it already read keep their sound.", isPresented: $asking, titleVisibility: .visible) {

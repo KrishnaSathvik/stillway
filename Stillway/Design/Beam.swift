@@ -21,8 +21,12 @@ struct Photo: View {
         }.clipShape(RoundedRectangle(cornerRadius: corner))
         .task(id: "\(film)\(picture?.file ?? "")\(look)\(Int(at))") {
             guard let picture else { image = nil; return }
+            // Never an empty card while the picture is read or its colors change: first what's already here.
+            if image == nil { image = await Thumbs.shared.ready(picture, film: film, at: at) }
             let i = await Thumbs.shared.image(picture, files: Files(shelf: studio.shelf, film: film), most: most, at: at)
+            if image == nil { image = i }
             let shown = look == .natural ? i : await Task.detached { i.flatMap { $0.cgImage }.map { Looks.quick($0, look) } ?? i }.value
+            if Task.isCancelled { return }
             withAnimation(.easeOut(duration: 0.2)) { image = shown }
         }.accessibilityHidden(true)
     }

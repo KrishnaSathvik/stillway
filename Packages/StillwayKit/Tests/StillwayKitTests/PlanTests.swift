@@ -180,6 +180,16 @@ import Testing
     @Test func uprightPhotosMakeATallFilm() {
         #expect(PlanMaker.shape(for: [photo(0.75), photo(0.75), photo()]) == .tall); #expect(PlanMaker.shape(for: [photo(0.75), photo()]) == .wide)
     }
+    /// While a film is made, a photo nobody named is told by its place.
+    @Test func placeOfAPhoto() {
+        var clip = photo().picture; clip.kind = .clip
+        var f = PlanMaker.film(pictures: [photo(), .init(picture: photo().picture, label: "Beach"), photo()])
+        #expect(f.scenes.map { f.place(of: $0.id) } == ["Photo 1 of 3", nil, "Photo 3 of 3"])
+        f.scenes.swapAt(0, 2); #expect(f.place(of: f.scenes[0].id) == "Photo 1 of 3")
+        let both = PlanMaker.film(pictures: [photo(), .init(picture: clip)]), clips = PlanMaker.film(pictures: [.init(picture: clip)], origin: .clips)
+        #expect(both.place(of: both.scenes[1].id) == "Scene 2 of 2"); #expect(clips.place(of: clips.scenes[0].id) == "Video 1 of 1")
+        let idea = PlanMaker.film(idea: "My grandfather's radio shop"); #expect(idea.scenes.allSatisfy { idea.place(of: $0.id) == nil })
+    }
     /// Every example under a film does something to it.
     @Test func examplesWork() {
         var made = Example.film(); made.stage = .made

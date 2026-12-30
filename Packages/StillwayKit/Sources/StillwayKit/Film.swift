@@ -107,6 +107,14 @@ extension Film {
             if p.kind == .photo { scenes[i].move = move; scenes[i].frame.zoom = 1.35 }
         }
     }
+    /// "Photo 2 of 5", for a photo or video nobody named. Scenes with a name of their own have none.
+    public func place(of id: Scene.ID) -> String? {
+        guard let i = index(id) else { return nil }
+        let parts = scenes[i].name.split(separator: " ")
+        guard parts.count == 2, parts[0] == "Photo" || parts[0] == "Video", Int(parts[1]) != nil else { return nil }
+        let kinds = Set(scenes.compactMap(\.picture?.kind)), what = kinds == [.photo] ? "Photo" : kinds == [.clip] ? "Video" : "Scene"
+        return "\(what) \(i + 1) of \(scenes.count)"
+    }
     /// Goes on with words alone. A scene with neither words nor a photo would be a black gap, so it goes. Says how many went.
     public mutating func useWordsOnly() -> Int {
         guard speaks else { return 0 }

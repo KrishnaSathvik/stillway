@@ -62,7 +62,7 @@ struct PlanScreen: View {
     var head: (String, String) {
         switch step {
         case .story:
-            if unsaid.isEmpty { return ("Your story is written.", "Read it, then go on.") }
+            if unsaid.isEmpty { return ("Your story is written.", "Read it, then continue.") }
             if film.hasWords { return ("\(count).", "\(Say.count(unsaid.count, "question")) left.") }
             return ("\(count).", film.origin == .idea ? "First, tell the story." : "Now tell the story.")
         case .photos: return ("\(count).", film.scenes.count == empty.count ? "Now a photo for each." : "\(Say.count(empty.count, "photo")) to go.")
@@ -73,7 +73,7 @@ struct PlanScreen: View {
         switch step {
         case .story:
             if unsaid.isEmpty { return film.scenes.allSatisfy { $0.ask == nil } ? "Written on your iPhone from your idea. Change anything that isn’t true." : "Every question has an answer." }
-            if film.hasWords { return "Go on where you stopped, or finish it as it is." }
+            if film.hasWords { return "Continue where you stopped, or finish it as it is." }
             return film.origin == .idea ? "\(Say.count(unsaid.count, "short question")). A voice reads your answers in the film." : "Say a line about any of them. A voice reads it in the film."
         case .photos: return "Videos work too. The first one you tap goes in the first scene."
         case .film: return film.wordsOnly == true && !film.emptyScenes.isEmpty ? "Your words show in white on black, with a voice and music." : film.narrator.kind == .own ? "You tell it, in your own voice." : film.speaks ? "The iPhone’s voice reads your story. You can change everything afterwards." : nil
@@ -134,7 +134,7 @@ struct PlanScreen: View {
 
     /// To the first question without an answer, or to the whole story when it's already written.
     func tell() { if let i = film.scenes.firstIndex(where: { !$0.hasWords && $0.spoken == nil }) { studio.go(.answer(film.id, i)) } else { studio.go(.words(film.id)) } }
-    func told() { withAnimation(.smooth(duration: 0.3)) { studio.change(film.id, film.hasWords ? "Finish the story" : "Go on without words") { $0.told = true } } }
+    func told() { withAnimation(.smooth(duration: 0.3)) { studio.change(film.id, film.hasWords ? "Finish the story" : "Continue without words") { $0.told = true } } }
     /// A film of words needs some. Without any, the questions come first.
     func words() {
         let wrote = film.speaks; var gone = 0
@@ -174,7 +174,7 @@ struct PlanScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             switch step {
             case .story:
-                if !unsaid.isEmpty { Row(film.hasWords ? "That’s enough, go on" : "No words, just pictures and music") { told() }.accessibilityIdentifier("skip-story") }
+                if !unsaid.isEmpty { Row(film.hasWords ? "Skip the rest" : "No words, just pictures and music") { told() }.accessibilityIdentifier("skip-story") }
             case .photos: Row(empty.count == film.scenes.count ? "No photos?" : "Not enough photos?", "Other ways") { sheet = .pictures }.accessibilityIdentifier("no-photos")
             case .film: EmptyView()
             }
@@ -426,8 +426,8 @@ struct MakingScreen: View {
     func isBad(_ s: Making.Step) -> Bool { if case .failed = s { true } else { false } }
     @ViewBuilder var foot: some View {
         switch making.state {
-        case .failed: VStack(spacing: 4) { Button("Try again") { making.again() }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("again"); if !making.failed.isEmpty { Button("Go on without \(making.failed.count == 1 ? "it" : "them")") { making.skip() }.buttonStyle(Words(color: .quiet)) } }
-        case .stopped: Button("Go on") { making.again() }.buttonStyle(Lamp(wide: true))
+        case .failed: VStack(spacing: 4) { Button("Try again") { making.again() }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("again"); if !making.failed.isEmpty { Button("Continue without \(making.failed.count == 1 ? "it" : "them")") { making.skip() }.buttonStyle(Words(color: .quiet)) } }
+        case .stopped: Button("Continue") { making.again() }.buttonStyle(Lamp(wide: true))
         case .done: EmptyView()
         default: Button("Stop") { making.stop(); studio.path.removeLast() }.buttonStyle(Words(color: .quiet)).frame(maxWidth: .infinity)
         }

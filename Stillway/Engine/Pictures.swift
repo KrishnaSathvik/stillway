@@ -45,6 +45,8 @@ actor Thumbs {
     static let shared = Thumbs()
     private let cache = NSCache<NSString, UIImage>()
     private var busy: [String: Task<UIImage?, Never>] = [:]
+    /// The size each picture was last read in.
+    private var last: [String: String] = [:]
     init() { cache.totalCostLimit = 90 << 20 }
 
     func image(_ picture: Picture, files: Files, most: CGFloat, at: Double = 0) async -> UIImage? {
@@ -59,10 +61,12 @@ actor Thumbs {
         busy[key] = t
         let i = await t.value
         busy[key] = nil
-        if let i { cache.setObject(i, forKey: key as NSString, cost: Int(i.size.width * i.size.height * 4)) }
+        if let i { cache.setObject(i, forKey: key as NSString, cost: Int(i.size.width * i.size.height * 4)); last["\(files.film)-\(picture.file)-\(Int(at * 10))"] = key }
         return i
     }
-    func forget() { cache.removeAllObjects() }
+    /// The same picture in another size, when it's already here: something to look at until the right one is ready.
+    func ready(_ picture: Picture, film: Film.ID, at: Double = 0) -> UIImage? { last["\(film)-\(picture.file)-\(Int(at * 10))"].flatMap { cache.object(forKey: $0 as NSString) } }
+    func forget() { cache.removeAllObjects(); last = [:] }
 }
 
 /// Colors for a whole scene. Quiet versions: the photo should still look like the photo.

@@ -9,7 +9,7 @@ Orange marks what will change, blue is where you are, green means finished. Noth
 
 ## The journey
 1. **First open.** One screen: "Turn your photos into a short film", three short steps, a finished example to watch, one button. No sign-up, no permission questions.
-2. **Home.** Two clear ways to begin: *Choose photos* (black, its light falls on your films) and *Type an idea*. A text, your voice or videos are under *More ways to start*. Your films are right below.
+2. **Home.** Two clear ways to begin: *Choose photos* (black, its light falls on your films) and *Type an idea*. Something you wrote, your voice or videos are under *More ways to start*. Your films are right below.
 3. **Three steps: story, photos, film.** The line at the top shows which one is now and which are finished. Someone who began with photos has that step behind them. The black button always does the next thing: *Tell the story*, *Add 8 photos*, *Make the film*.
    - Each step can be skipped, and the page then says what that means. A film without words says "Nobody speaks in this film" before it is made. The first words in a film without a voice bring one along.
    - On an iPhone with Apple's writer the story is already written. It is read, and changed, before going on.

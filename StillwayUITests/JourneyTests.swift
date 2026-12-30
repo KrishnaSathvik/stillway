@@ -88,7 +88,7 @@ final class JourneyTests: XCTestCase {
     }
     func testE_thePhoneWritesTheStory() {
         open("E-written", "-swOpen", "home", "-swWriter", "YES"); tap("from-idea"); write("idea", "My grandfather’s radio shop"); tap("plan")
-        it("tell", 20); says("Read it, then go on"); snap("story-written"); tap("tell"); it("story-right"); snap("read-it"); tap("story-right"); it("add-photos"); snap("then-photos")
+        it("tell", 20); says("Read it, then continue"); snap("story-written"); tap("tell"); it("story-right"); snap("read-it"); tap("story-right"); it("add-photos"); snap("then-photos")
     }
     func testF_permissionRefused() {
         open("F-refused", "-swOpen", "home"); tap("more-ways"); it("from-Voice"); snap("more-ways"); tap("from-Voice"); it("record"); snap("your-voice"); tap("record"); Thread.sleep(forTimeInterval: 1.5); snap("may-it-listen"); answer(false)

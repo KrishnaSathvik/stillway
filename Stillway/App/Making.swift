@@ -54,18 +54,21 @@ import SwiftUI
     /// Scenes the person chose to go on without: their voice isn't asked for again this time.
     @ObservationIgnored private var without: Set<Scene.ID> = []
 
+    /// “Reading “Early days””, or “Photo 2 of 5” when the photo has no name of its own.
+    private func says(_ doing: String, _ s: Scene) -> String { studio[id]?.place(of: s.id) ?? "\(doing) “\(s.name)”" }
+
     private func run(slow: Bool) async {
         guard let film = studio[id] else { return }
         let order = film.scenes.map(\.id).filter { steps[$0] != nil }
         for sid in order {
             if Task.isCancelled { return }
-            if let h = Demo.hold, doneCount >= h { steps[sid] = .working; if let s = studio[id]?[sid] { now = "Reading “\(s.name)”" }; if let t = Demo.trouble { steps[sid] = .failed(t, again: true); state = .failed(t); return }; try? await Task.sleep(for: .seconds(600)); return }
+            if let h = Demo.hold, doneCount >= h { steps[sid] = .working; if let s = studio[id]?[sid] { now = says("Reading", s) }; if let t = Demo.trouble { steps[sid] = .failed(t, again: true); state = .failed(t); return }; try? await Task.sleep(for: .seconds(600)); return }
             steps[sid] = .working
             let began = Date()
             do {
                 if let s = studio[id]?[sid], needsPicture(s) { try await picture(sid) }
-                if let f = studio[id], let s = f[sid], needsVoice(s, f), !without.contains(sid) { now = "Reading “\(s.name)”"; try await voice(sid) }
-                else if let s = studio[id]?[sid] { now = "Adding “\(s.name)”" }
+                if let f = studio[id], let s = f[sid], needsVoice(s, f), !without.contains(sid) { now = says("Reading", s); try await voice(sid) }
+                else if let s = studio[id]?[sid] { now = says("Adding", s) }
                 // Quick enough to enjoy, slow enough to see which scene it was.
                 let took = Date().timeIntervalSince(began)
                 if slow, took < 0.35 { try await Task.sleep(for: .seconds(0.35 - took)) }
@@ -138,7 +141,7 @@ import SwiftUI
     private func picture(_ sid: Scene.ID) async throws {
         guard let f = studio[id], let s = f[sid], let w = s.wanted else { return }
         if w.picture {
-            now = "Making a picture for “\(s.name)”"
+            now = says("Making a picture for", s)
             let like = studio.likeness(s), photos = like.compactMap { u in Images.load(u, most: 1200).flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.85) } }
             let price = studio.book.price(.picture, from: w.from, like: !photos.isEmpty) ?? 0, ask = Describer.picture(s, f, people: studio.people, places: studio.places)
             let d = try await buy(.picture, "Picture, \(s.name)", from: w.from, price: price, needs: photos.isEmpty ? .words : .photos) { try await $0.picture(ask, shape: f.shape, like: photos, from: w.from, key: $1) }
