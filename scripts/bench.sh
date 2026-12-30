@@ -4,8 +4,8 @@
 note() { python3 -c "
 import sys
 t=sys.stdin.read(); n=int(sys.argv[2])
-for k in range(0,min(len(t),n*4*14000),14000):
-    print('::notice title='+sys.argv[1]+' '+str(k//14000+1)+'::'+t[k:k+14000].replace('%','%25').replace('\r','').replace('\n','%0A'))" "$1" 1; }
+for k in range(0,min(len(t),n*9*3400),3400):
+    print('::error title='+sys.argv[1]+' '+str(k//3400+1)+'::'+t[k:k+3400].replace('%','%25').replace('\r','').replace('\n','%0A'))" "$1" 1; }
 case $1 in
 start)
   sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
