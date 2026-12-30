@@ -64,6 +64,12 @@ import UIKit
         print("FILM \(to.path)")
     }
 
+    @Test func theFileIsAsBigAsTheSavePageSays() async throws {
+        var f = try example(); f.scenes = Array(f.scenes[4...5]); f.closing = nil
+        let u = try await save(f, rate: 30), size = Double(try u.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) / 1_000_000, said = FilmMaker.Quality.small.perMinute * Timing(f).length / 60
+        print("SIZE \(size) said \(said)"); #expect(size < said * 1.3 && size > said * 0.2, "\(size) MB, the page says \(said)")
+    }
+
     @Test func captionsAreInThePicture() async throws {
         var f = try example(); f.scenes = Array(f.scenes[4...5]); f.opening = nil; f.closing = nil; f.music = nil
         let line = try #require(CaptionMaker.lines(for: f).first), at = (line.start + line.end) / 2, low = CGRect(x: 0.15, y: 0.72, width: 0.7, height: 0.24)

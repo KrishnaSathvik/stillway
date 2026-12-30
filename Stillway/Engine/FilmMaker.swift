@@ -199,6 +199,8 @@ enum FilmMaker {
         try? FileManager.default.removeItem(at: url)
         guard let s = AVAssetExportSession(asset: reel.asset, presetName: quality == .best ? AVAssetExportPresetHEVCHighestQuality : AVAssetExportPresetHighestQuality) else { throw FilmTrouble.blank }
         s.videoComposition = reel.video; s.audioMix = reel.mix; s.shouldOptimizeForNetworkUse = true
+        // Left alone it makes files twice as big as anyone needs. This keeps to what the Save page says.
+        s.fileLengthLimit = Int64(max(1.5, quality.perMinute * reel.length / 60) * 1_000_000)
         s.metadata = [(AVMetadataIdentifier.commonIdentifierTitle, film.title), (.commonIdentifierSoftware, "Stillway")].map { let m = AVMutableMetadataItem(); m.identifier = $0; m.value = $1 as NSString; m.extendedLanguageTag = "und"; return m }
         let box = UncheckedBox(s)
         let watch = Task { for await state in box.value.states(updateInterval: 0.2) { if case .exporting(let p) = state { progress(p.fractionCompleted) } } }
