@@ -12,7 +12,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Stillway records your voice for the films you make. Recordings stay on your iPhone.</string>
+	<string>Stillway records your voice for the films you make. Recordings stay on your iPhone unless you choose to send one.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Stillway writes down what you say, on your iPhone, so it can add captions and split your story into scenes.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
