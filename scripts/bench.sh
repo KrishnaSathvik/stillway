@@ -4,8 +4,7 @@
 R="repos/$GITHUB_REPOSITORY"
 note() { # name, text from the pipe: shows up as a check on the commit
   python3 -c "import sys,json;print(json.dumps({'name':sys.argv[1],'head_sha':sys.argv[2],'status':'completed','conclusion':'neutral','output':{'title':sys.argv[1],'summary':'From the Mac','text':sys.stdin.read()[:60000] or '-'}}))" "$1" "$(git rev-parse HEAD)" | gh api "$R/check-runs" --input - --jq .id || echo "note failed"; }
-hand() { # a folder: goes into the repository's store, no branch points at it
-  tar -cf - -C "$1" . | base64 | python3 -c "import sys,json;print(json.dumps({'encoding':'base64','content':sys.stdin.read().replace(chr(10),'')}))" > hand.json; gh api "$R/git/blobs" --input hand.json --jq .sha; rm -f hand.json; }
+hand() { scripts/hand.sh "$1" "Round files"; } # goes into the repository's store in pieces
 small() { (cd "$1" && for f in $(ls *.png 2>/dev/null); do sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" > /dev/null; rm "$f"; done); }
 case $1 in
 start)
