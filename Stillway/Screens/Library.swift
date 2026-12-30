@@ -163,7 +163,7 @@ struct SearchScreen: View {
                 Headline(one: "Find a moment.", two: "A film, a name, a word you remember.").padding(.top, 34)
                 HStack(spacing: 10) {
                     Icon("magnifyingglass", 17).foregroundStyle(Color.quiet)
-                    TextField("", text: $text, prompt: Text("Snow").foregroundStyle(Color.faint)).font(.lead).tracking(-0.3).tint(.change).focused($on).submitLabel(.search).autocorrectionDisabled().accessibilityLabel("Search").accessibilityIdentifier("search")
+                    TextField("", text: $text, prompt: Text("Snow").foregroundStyle(Color.faint)).font(.lead).tracking(-0.3).tint(.change).focused($on).submitLabel(.search).autocorrectionDisabled().accessibilityLabel("Search").accessibilityIdentifier("search-field")
                     if !text.isEmpty { Button { text = "" } label: { Icon("xmark", 13).foregroundStyle(Color.quiet).frame(width: 44, height: 44) }.buttonStyle(Bare()).accessibilityLabel("Clear") }
                 }.padding(.leading, 18).padding(.trailing, 6).frame(minHeight: 56).overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(on ? Color.quiet : Color.line, lineWidth: 1)).padding(.top, 20)
                 if text.trimmed.isEmpty { Aside("Stillway looks through your films’ names, the words that are said and what’s in each scene.").padding(.top, 16) }

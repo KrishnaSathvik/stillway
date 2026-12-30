@@ -39,7 +39,9 @@ enum FilmMaker {
     }
     static func time(_ s: Double) -> CMTime { CMTime(seconds: s, preferredTimescale: 600) }
 
-    static func reel(_ film: Film, shelf: Shelf, short: Double = 720, fps: Int32 = 30) async throws -> Reel {
+    /// Pictures a second. Tests ask for fewer, because a Mac without a graphics chip draws them slowly.
+    static nonisolated(unsafe) var rate: Int32 = 30
+    static func reel(_ film: Film, shelf: Shelf, short: Double = 720, fps: Int32 = rate) async throws -> Reel {
         guard !film.scenes.isEmpty else { throw FilmTrouble.empty }
         let files = Files(shelf: shelf, film: film.id)
         let stage = Stage(film: film, size: size(film.shape, short: short), files: files)

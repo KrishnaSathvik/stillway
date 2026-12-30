@@ -137,13 +137,20 @@ final class Stage: @unchecked Sendable {
         if s.frame.flipped, s.frame.at == nil { f.x = 1 - f.x }
         return fit(img, k, f, dx, dy)
     }
+    /// Where the picture sits: the wanted place, plus a drift of which the start and the end both fit.
+    static func within(_ want: Double, _ room: Double, drift: Double, at p: Double) -> Double {
+        guard room > 0 else { return 0 }
+        guard p != 0 else { return min(max(0, want), room) }
+        let d = min(drift, room)
+        return min(max(d / 2, want), room - d / 2) + p * d
+    }
     private func fit(_ img: CIImage, _ k: Double, _ f: Point, _ dx: Double, _ dy: Double) -> CIImage {
         let w = img.extent.width * k, h = img.extent.height * k
         let roomX = w - size.width, roomY = h - size.height
         // The focus point goes to the middle, as far as the edges allow. Drifting uses the room that zooming made.
         let extra = size.width * (max(1.05, k / max(size.width / img.extent.width, size.height / img.extent.height)) - 1)
-        var x = f.x * w - size.width / 2 + dx * extra, y = (1 - f.y) * h - size.height / 2 - dy * extra * size.height / size.width
-        x = min(max(0, x), max(0, roomX)); y = min(max(0, y), max(0, roomY))
+        // The drift keeps clear of the edges, so a face near one still moves.
+        let x = Self.within(f.x * w - size.width / 2, roomX, drift: extra, at: dx), y = Self.within((1 - f.y) * h - size.height / 2, roomY, drift: extra * size.height / size.width, at: -dy)
         return img.transformed(by: CGAffineTransform(scaleX: k, y: k)).transformed(by: .init(translationX: -x, y: -y)).cropped(to: frame)
     }
 

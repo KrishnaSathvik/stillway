@@ -15,6 +15,7 @@ import SwiftUI
         let d = UserDefaults.standard, does = Set(name.split(separator: ",").map(String.init))
         still = d.bool(forKey: "swStill"); saved = does.contains("saved"); denied = does.contains("denied"); hold = does.contains("hold") || does.contains("broken") ? 5 : nil; sheet = d.string(forKey: "swSheet"); trouble = does.contains("broken") ? ServiceTrouble.busy(.fal).errorDescription : nil; if does.contains("offline") { studio.online = false; Setup.offline = true }; if does.contains("limit") { studio.wallet.limits.film = 0.1 }; if does.contains("none") { studio.trash(Example.id); studio.note = nil }; if does.contains("wanted") { studio.keys[.fal] = "not-a-real-key" }
         typed = d.string(forKey: "swTyped") ?? ""; asked = d.string(forKey: "swAsk") ?? ""; searched = d.string(forKey: "swSearch") ?? ""
+        if d.bool(forKey: "swQuick") { studio.prefs.quality = .small; FilmMaker.rate = 6 }
         Recorder.pretend = d.bool(forKey: "swPretend")
         if does.contains("films") { films(studio, from: d.string(forKey: "swFiles")) }
         if does.contains("keys") { studio.keys[.fal] = "not-a-real-key"; studio.keys[.elevenLabs] = "not-a-real-key" }

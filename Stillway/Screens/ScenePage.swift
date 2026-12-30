@@ -201,8 +201,8 @@ struct Living: View {
         let fill = max(bw / iw, bh / ih), k = fill * s.frame.zoom * z, w = iw * k, h = ih * k, extra = max(1.05, k / fill) - 1
         var f = s.frame.at ?? s.picture?.focus ?? .middle
         if s.frame.flipped, s.frame.at == nil { f.x = 1 - f.x }
-        let x = f.x * w - bw / 2 + dx * bw * extra, y = f.y * h - bh / 2 + dy * bh * extra
-        return CGRect(x: -min(max(0, x), max(0, w - bw)), y: -min(max(0, y), max(0, h - bh)), width: w, height: h)
+        let x = Stage.within(f.x * w - bw / 2, w - bw, drift: bw * extra, at: dx), y = Stage.within(f.y * h - bh / 2, h - bh, drift: bh * extra, at: dy)
+        return CGRect(x: -x, y: -y, width: w, height: h)
     }
 }
 

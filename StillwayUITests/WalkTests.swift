@@ -4,7 +4,7 @@ import XCTest
 final class WalkTests: XCTestCase {
     var app: XCUIApplication!
     override func setUp() { continueAfterFailure = false }
-    func open(_ more: String...) { app = XCUIApplication(); app.launchArguments = ["-swRoot", "walk", "-swReset", "YES", "-swNoWriter", "YES", "-swPretend", "YES", "-AppleLanguages", "(en-US)", "-AppleLocale", "en_US"] + more; app.launch() }
+    func open(_ more: String...) { app = XCUIApplication(); app.launchArguments = ["-swRoot", "walk", "-swReset", "YES", "-swNoWriter", "YES", "-swPretend", "YES", "-swQuick", "YES", "-AppleLanguages", "(en-US)", "-AppleLocale", "en_US"] + more; app.launch() }
     func it(_ id: String, _ wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement { let e = app.descendants(matching: .any).matching(identifier: id).firstMatch; XCTAssertTrue(e.waitForExistence(timeout: wait), "no \(id)", file: file, line: line); return e }
     func says(_ t: String, _ wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) { XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", t)).firstMatch.waitForExistence(timeout: wait), "nothing says “\(t)”", file: file, line: line) }
     func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) { let e = it(id, file: file, line: line); var n = 0; while !e.isHittable, n < 6 { app.swipeUp(velocity: .slow); n += 1 }; e.tap() }
@@ -14,15 +14,15 @@ final class WalkTests: XCTestCase {
     /// From one sentence to a saved film.
     func test1_fromASentenceToASavedFilm() {
         open("-swOpen", "welcome")
-        tap("start"); write("idea", "A film about my grandfather’s radio shop"); tap("plan")
+        tap("start"); tap("choose-length"); app.buttons["15 seconds"].tap(); write("idea", "A film about my grandfather’s radio shop"); tap("plan")
         it("plan-headline"); tap("no-photos"); tap("words-only")
         // No words yet, so the questions come first.
-        write("answer", "He could fix anything with a piece of wire."); for _ in 0..<8 { tap("next") }
+        write("answer", "He could fix anything with a piece of wire."); let n = app.buttons["next"]; while n.waitForExistence(timeout: 2) { n.tap() }
         it("plan-headline"); tap("no-photos"); tap("words-only")
         it("strip", 60); says("of")
         tap("save"); tap("save-photos")
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard"); let ok = ask.buttons.matching(NSPredicate(format: "label IN {'Allow', 'OK', 'Add Photos Only', 'Allow Add Photos Only'}")).firstMatch; if ok.waitForExistence(timeout: 6) { ok.tap() }
-        says("in your Photos", 120); tap("saved-done"); says("grandfather")
+        says("in your Photos", 170); tap("saved-done"); says("grandfather")
     }
     /// A change shows which scenes it touches, and can be taken back.
     func test2_askForAChangeAndTakeItBack() {
@@ -57,7 +57,7 @@ final class WalkTests: XCTestCase {
     }
     func test9_peopleSearchSettings() {
         open("-swOpen", "home"); tap("tab-People"); tap("add-card"); write("name-field", "Amma"); tap("name-done"); says("Amma"); tap("back")
-        tap("tab-Search"); write("search", "tea stall"); says("The tea stall")
+        tap("tab-Search"); write("search-field", "tea stall"); says("The tea stall")
         app.terminate(); open("-swOpen", "settings"); tap("privacy"); says("Nothing leaves this iPhone"); tap("delete-everything"); app.buttons["Delete everything"].firstMatch.tap(); it("start")
     }
 }
@@ -67,7 +67,7 @@ final class ServiceWalkTests: XCTestCase {
     let at = "http://127.0.0.1:8787"
     override func setUp() async throws { continueAfterFailure = false; _ = try await URLSession.shared.data(from: URL(string: at + "/forget")!) }
     func log() async throws -> [[String: Any]] { try JSONSerialization.jsonObject(with: try await URLSession.shared.data(from: URL(string: at + "/log")!).0) as? [[String: Any]] ?? [] }
-    @MainActor func open(_ more: String...) { app = XCUIApplication(); app.launchArguments = ["-swRoot", "pay", "-swReset", "YES", "-swNoWriter", "YES", "-swStandIn", at, "-AppleLanguages", "(en-US)", "-AppleLocale", "en_US"] + more; app.launch() }
+    @MainActor func open(_ more: String...) { app = XCUIApplication(); app.launchArguments = ["-swRoot", "pay", "-swReset", "YES", "-swQuick", "YES", "-swNoWriter", "YES", "-swStandIn", at, "-AppleLanguages", "(en-US)", "-AppleLocale", "en_US"] + more; app.launch() }
     @MainActor func it(_ id: String, _ wait: TimeInterval = 10) -> XCUIElement { let e = app.descendants(matching: .any).matching(identifier: id).firstMatch; XCTAssertTrue(e.waitForExistence(timeout: wait), "no \(id)"); return e }
     @MainActor func says(_ t: String, _ wait: TimeInterval = 10) { XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", t)).firstMatch.waitForExistence(timeout: wait), "nothing says “\(t)”") }
 

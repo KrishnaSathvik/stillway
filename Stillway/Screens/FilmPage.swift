@@ -258,8 +258,8 @@ struct FilmScreen: View {
     }
 
     func read() {
-        told = nil
         guard !text.trimmed.isEmpty else { answer = nil; return }
+        told = nil
         answer = studio.asker(player.scene).read(text, film: film)
     }
 
