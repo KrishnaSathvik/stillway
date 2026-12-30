@@ -29,7 +29,7 @@ final class WalkTests: XCTestCase {
         open("-swOpen", "film"); it("strip", 20)
         write("ask", "make the college memories warmer"); says("scenes"); tap("change")
         it("see-before", 30).tap(); says("Before"); tap("undo"); says("Taken back")
-        write("ask", "make everyone fly"); says("Stillway")
+        write("ask", "make everyone fly"); says("didn’t understand")
     }
     func test3_shorterAndTall() {
         open("-swOpen", "film"); write("ask", "make it 30 seconds"); it("change").tap()
