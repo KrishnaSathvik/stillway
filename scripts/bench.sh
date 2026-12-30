@@ -66,7 +66,8 @@ round)
   fi
   # [everything]: all that's left to check on one version. However many Macs are up, each takes a part nobody has taken yet.
   if [[ "$message" == *"[everything]"* ]]; then
-    take() { gh api "$R/commits/$new/check-runs?per_page=100" --jq '.check_runs[].name' > taken.txt 2>/dev/null; grep -qx "TAKEN $1" taken.txt && return 1; echo "$ON" | note "TAKEN $1"; }
+    take() { [[ "$message" == *"[had $1]"* ]] && return 1 # done already, on the same app
+      gh api "$R/commits/$new/check-runs?per_page=100" --jq '.check_runs[].name' > taken.txt 2>/dev/null; grep -qx "TAKEN $1" taken.txt && return 1; echo "$ON" | note "TAKEN $1"; }
     for p in "ways light" pictures films "ways small" walks "ways dark" services "ways small-dark" release; do
       git fetch -q origin "$BRANCH"; n=$(git log -12 --format='%H %s' FETCH_HEAD | grep -F '[everything]' | head -1 | cut -d' ' -f1); [ "$n" != "$new" ] && break
       take "$p" || continue
