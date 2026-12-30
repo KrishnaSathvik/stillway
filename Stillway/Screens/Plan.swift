@@ -296,7 +296,7 @@ struct MakingScreen: View {
     let film: Film
     let making: Making
     @State private var width: CGFloat = 393
-    var cols: Int { film.scenes.count > 15 ? 5 : film.scenes.count > 8 ? 4 : 3 }
+    var cols: Int { film.scenes.count > 24 ? 5 : film.scenes.count > 12 ? 4 : 3 }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Top(title: film.title, back: { making.stop(); studio.path.removeLast() }) { EmptyView() }

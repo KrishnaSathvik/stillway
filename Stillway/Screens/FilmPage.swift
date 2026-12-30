@@ -80,7 +80,7 @@ struct FilmScreen: View {
         let w = size.width - 40, ratio = CGFloat(film.shape.ratio)
         let most: CGFloat = keyboard ? min(168, size.height * 0.36) : size.height * (ratio < 1 ? 0.5 : 0.46)
         let ph = min(w / ratio, most)
-        return Plan(w: w, ph: ph, pw: ph * ratio, gap: keyboard ? 14 : 24, sh: keyboard ? 40 : 52)
+        return Plan(w: w, ph: ph, pw: ph * ratio, gap: keyboard ? 14 : 24, sh: keyboard ? 40 : 64)
     }
     var table: some View { GeometryReader { g in laid(plan(g.size), g.size) } }
     func laid(_ m: Plan, _ size: CGSize) -> some View {

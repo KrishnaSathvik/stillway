@@ -19,7 +19,7 @@ struct Home: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Headline(one: "What’s your next film?", two: "One sentence is enough.").minimumScaleFactor(0.8).padding(.top, 14)
+                    Headline(one: "What’s your next film?", two: "One sentence is enough.").padding(.top, 14)
                     box.padding(.top, 20).id("box")
                     choices.padding(.top, 2)
                     lamp.padding(.top, 14)

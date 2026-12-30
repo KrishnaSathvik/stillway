@@ -23,7 +23,7 @@ extension Color {
 
 extension Font {
     private static func text(_ w: String, _ s: CGFloat, _ r: Font.TextStyle) -> Font { .custom("StillwayText-\(w)", size: s, relativeTo: r) }
-    static let huge = text("Light", 37, .largeTitle)
+    static let huge = text("Light", 33, .largeTitle)
     static let big = text("Light", 30, .title)
     static let title = text("Light", 23, .title2)
     static let lead = text("Regular", 18, .title3)
@@ -37,7 +37,7 @@ extension Font {
 }
 
 extension View {
-    func huge() -> some View { font(.huge).tracking(-1.25).lineSpacing(-2) }
+    func huge() -> some View { font(.huge).tracking(-1.1).lineSpacing(-2) }
     func big() -> some View { font(.big).tracking(-0.95).lineSpacing(-1) }
     func titled() -> some View { font(.title).tracking(-0.6) }
     /// Side margins, the same on every screen.

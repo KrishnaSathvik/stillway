@@ -10,7 +10,7 @@ struct Welcome: View {
     private let shots = [(4, 0.36), (6, 0.58), (8, 1.0)]
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width, top = min(250, g.size.height * 0.33), slope = (w * 1.16 / 2) / (g.size.height - top - 128)
+            let w = g.size.width, slope = w / 2 / 172
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) { Mark(); Text("Stillway").font(.brand).tracking(-0.4) }.foregroundStyle(Color.ink).frame(height: 50)
                 Headline(one: "Say it in a sentence.", two: "Watch it as a film.").padding(.top, 18)
@@ -22,12 +22,13 @@ struct Welcome: View {
                         let y = CGFloat([34, 92, 172][i]), h = [84, 116, 560][i], ww = i == 2 ? w : 2 * slope * y
                         Photo(picture: Example.film().scenes[s.0].picture, film: Example.id, most: 1000).frame(width: ww, height: CGFloat(h)).offset(y: y).opacity(lit ? 1 : 0).animation(still ? nil : .smooth(duration: 0.7).delay(0.25 + Double(i) * 0.14), value: lit)
                     }
-                }.frame(width: w).frame(maxHeight: .infinity, alignment: .top).clipped().padding(.horizontal, -20).ignoresSafeArea(edges: .bottom)
+                }.frame(width: w).frame(maxHeight: .infinity, alignment: .top).clipped().padding(.horizontal, -20)
             }.sides()
-            .overlay(alignment: .bottom) {
+        }.ignoresSafeArea(edges: .bottom)
+        .overlay(alignment: .bottom) {
                 Button { watching = true } label: { HStack(spacing: 9) { Image(systemName: "play.fill").font(.system(size: 12)); Text("Watch an example") } }.buttonStyle(Glass()).padding(.bottom, 16).accessibilityIdentifier("example")
-            }
-        }.background(Color.paper).onAppear { withAnimation(still ? nil : .smooth(duration: 1.1)) { lit = true } }
+        }
+        .background(Color.paper).onAppear { withAnimation(still ? nil : .smooth(duration: 1.1)) { lit = true } }
         .fullScreenCover(isPresented: $watching) { Cinema(film: studio[Example.id] ?? Example.film()) }
     }
 }

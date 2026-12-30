@@ -12,7 +12,7 @@ xcrun simctl status_bar "$sim" override --time 9:41 --batteryState discharging -
 python3 "$here/scripts/standin.py" 8787 > standin.log 2>&1 & stand=$!; trap 'kill $stand 2>/dev/null || true' EXIT
 open() { xcrun simctl terminate "$sim" $id 2>/dev/null || true; xcrun simctl launch "$sim" $id -swRoot shots -swReset YES -swStandIn http://127.0.0.1:8787 -swFiles "$here/Demo" -swNoWriter YES -AppleLanguages "(en-US)" -AppleLocale en_US "$@" > /dev/null; }
 xcrun simctl ui "$sim" appearance light; open -swOpen home; sleep 25
-if ! xcrun simctl spawn "$sim" launchctl list | grep -q stillway; then
+if ! xcrun simctl spawn "$sim" launchctl list | grep stillway > /dev/null; then
   echo "It closed by itself."; sleep 5; python3 "$here/scripts/crash.py"
   xcrun simctl spawn "$sim" log show --last 2m --style compact --predicate 'process == "Stillway" AND messageType >= 16' 2>/dev/null | tail -30 | cut -c1-400; exit 1
 fi
@@ -23,7 +23,7 @@ for look in light dark; do
     [[ -n "$only" && ! "$name-$look" =~ $only ]] && continue
     (( SECONDS < 50 * 60 )) || { echo "No time left for $name"; continue; }
     eval "open $args"; sleep $((wait))
-    xcrun simctl spawn "$sim" launchctl list | grep -q stillway || { echo "::error::$name closed by itself"; sleep 4; python3 "$here/scripts/crash.py" || true; }
+    xcrun simctl spawn "$sim" launchctl list | grep stillway > /dev/null || { echo "::error::$name closed by itself"; sleep 4; python3 "$here/scripts/crash.py" || true; }
     xcrun simctl io "$sim" screenshot "$out/$name-$look.png" > /dev/null 2>&1 || echo "no picture of $name"
   done < "$here/scripts/screens.txt"
 done

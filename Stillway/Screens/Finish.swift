@@ -59,7 +59,8 @@ struct SaveScreen: View {
             Section2("Quality")
             Three(FilmMaker.Quality.allCases, name: \.name, on: $studio.prefs.quality).padding(.top, 4)
             Aside("\(quality.about)").padding(.top, 2)
-            Row("Check it over", { let n = Checker.look(film).count; return n == 0 ? nil : Say.number(n, "thing") }()) { studio.go(.check(film.id)) }.padding(.top, 18)
+            let n = Checker.look(film).count
+            if n > 0 { Row("Check it over", Say.number(n, "thing")) { studio.go(.check(film.id)) }.padding(.top, 14) }
         }
     }
     var after: some View {
