@@ -92,6 +92,19 @@ extension Film {
         scenes[i].words = words
         if scenes[i].spoken?.made != "own" || words.isEmpty { scenes[i].spoken = nil }
     }
+    /// Too few photos for every scene: they take turns, never the same one twice in a row, and closer the second time.
+    public mutating func reusePhotos() {
+        let have = scenes.compactMap(\.picture); guard !have.isEmpty else { return }
+        var k = 0
+        for i in scenes.indices where scenes[i].picture == nil && scenes[i].wanted?.picture != true {
+            let near = [i > 0 ? scenes[i - 1].picture?.file : nil, i + 1 < scenes.count ? scenes[i + 1].picture?.file : nil]
+            let next = (0..<have.count).map { have[(k + $0) % have.count] }
+            let p = next.first { !near.contains($0.file) } ?? next.first { $0.file != near[0] } ?? next[0]
+            k = (have.firstIndex(of: p) ?? k) + 1
+            let move = scenes[i].move; scenes[i].use(p)
+            if p.kind == .photo { scenes[i].move = move; scenes[i].frame.zoom = 1.35 }
+        }
+    }
     /// Goes on with words alone. A scene with neither words nor a photo would be a black gap, so it goes. Says how many went.
     public mutating func useWordsOnly() -> Int {
         guard speaks else { return 0 }

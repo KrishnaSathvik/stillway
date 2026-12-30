@@ -85,7 +85,8 @@ import SwiftUI
         if does.contains("some") { for i in 0..<3 { f.say(said[i], in: f.scenes[i].id) } }
         if does.contains("told") { for i in f.scenes.indices { f.say(said[min(i, said.count - 1)], in: f.scenes[i].id) }; f.told = true }
         if does.contains("wordless") { f.told = true }
-        if does.contains("written") { for i in f.scenes.indices { f.say(said[min(i, said.count - 1)], in: f.scenes[i].id) } }
+        if does.contains("written") { for i in f.scenes.indices { f.say(said[min(i, said.count - 1)], in: f.scenes[i].id); f.scenes[i].ask = nil } }
+        if does.contains("few") { var got: [PlanMaker.Brought] = []; if let folder = UserDefaults.standard.string(forKey: "swFiles") { for n in ["lake", "geyser"] { let to = studio.shelf.file(n + ".jpg", in: f.id); try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true); try? FileManager.default.copyItem(at: URL(fileURLWithPath: folder).appendingPathComponent(n + ".jpg"), to: to); got.append(.init(picture: Picture(kind: .photo, file: n + ".jpg"))) } }; PlanMaker.fill(&f, with: got) }
         if does.contains("filled"), let folder = UserDefaults.standard.string(forKey: "swFiles") {
             let from = URL(fileURLWithPath: folder).deletingLastPathComponent().appendingPathComponent("Stillway/Resources/Example")
             for i in f.scenes.indices {

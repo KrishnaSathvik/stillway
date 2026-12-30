@@ -155,6 +155,15 @@ import Testing
         f.told = true; f.say("He could fix anything.", in: f.scenes[0].id); f.say("Thank you.", in: f.scenes[2].id)
         #expect(f.useWordsOnly() == n - 2 && f.scenes.map(\.words) == ["He could fix anything.", "Thank you."] && f.next == .film)
     }
+    @Test func fewPhotosTakeTurns() {
+        for n in 1...5 {
+            var f = PlanMaker.film(idea: "A film about my grandfather’s radio shop"); f.told = true
+            PlanMaker.fill(&f, with: (0..<n).map { .init(picture: Picture(kind: .photo, file: "\($0).jpg")) }); f.reusePhotos()
+            #expect(f.unfilled.isEmpty && f.next == .film)
+            let files = f.scenes.compactMap { $0.picture?.file }; #expect(Set(files).count == n)
+            if n > 2 { #expect(zip(files, files.dropFirst()).allSatisfy { $0 != $1 }, "\(files)") }
+        }
+    }
     @Test func lengthBeforeAndAfterWriting() {
         var f = PlanMaker.film(idea: "A one minute film about my dog"); let one = f.scenes.count
         PlanMaker.change(length: 15, of: &f); #expect(abs(Timing(f).length - 15) < 0.3 && f.scenes.count < one)

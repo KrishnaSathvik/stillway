@@ -44,7 +44,7 @@ enum Author {
         if pretendHere {
             try await Task.sleep(for: .seconds(1.2))
             let lines = ["My grandfather had a small radio shop.", "It was one room, with the door always open.", "People brought him what others had given up on.", "He listened first. Then he opened it.", "There was tea, and there was always a song.", "He never threw a part away.", "I sat next to him and held the screws.", "Some days nobody came. He opened anyway.", "He taught me to be patient with broken things.", "I still have his smallest screwdriver.", "Thank you, for all of it."]
-            for i in film.scenes.indices { film.scenes[i].words = lines[i == film.scenes.count - 1 ? lines.count - 1 : min(i, lines.count - 2)]; film.scenes[i].length = nil }
+            for i in film.scenes.indices { film.scenes[i].words = lines[i == film.scenes.count - 1 ? lines.count - 1 : min(i, lines.count - 2)]; film.scenes[i].length = nil; film.scenes[i].ask = nil }
             return film
         }
         #endif

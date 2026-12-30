@@ -61,7 +61,7 @@ struct PlanScreen: View {
     var head: (String, String) {
         switch step {
         case .story:
-            if unsaid.isEmpty { return ("Your story is written.", "Read it before you go on.") }
+            if unsaid.isEmpty { return ("Your story is written.", "Read it, then go on.") }
             if film.hasWords { return ("\(count).", "\(Say.count(unsaid.count, "question")) left.") }
             return ("\(count).", film.origin == .idea ? "First, tell the story." : "Now tell the story.")
         case .photos: return ("\(count).", film.scenes.count == empty.count ? "Now a photo for each." : "\(Say.count(empty.count, "photo")) to go.")
@@ -71,7 +71,7 @@ struct PlanScreen: View {
     var note: String? {
         switch step {
         case .story:
-            if unsaid.isEmpty { return "Written on your iPhone from your idea. Change anything that isn’t true." }
+            if unsaid.isEmpty { return film.scenes.allSatisfy { $0.ask == nil } ? "Written on your iPhone from your idea. Change anything that isn’t true." : "Every question has an answer." }
             if film.hasWords { return "Go on where you stopped, or finish it as it is." }
             return film.origin == .idea ? "\(Say.count(unsaid.count, "short question")). A voice reads your answers in the film." : "Say a line about any of them. A voice reads it in the film."
         case .photos: return "Videos work too. The first one you tap goes in the first scene."
@@ -159,7 +159,7 @@ struct PlanScreen: View {
             switch step {
             case .story:
                 if !unsaid.isEmpty { Row(film.hasWords ? "That’s enough, go on" : "No words, just pictures and music") { told() }.accessibilityIdentifier("skip-story") }
-            case .photos: Row("No photos?", "Other ways") { sheet = .pictures }.accessibilityIdentifier("no-photos")
+            case .photos: Row(empty.count == film.scenes.count ? "No photos?" : "Not enough photos?", "Other ways") { sheet = .pictures }.accessibilityIdentifier("no-photos")
             case .film: EmptyView()
             }
             if step != .story || film.hasWords { Row("Story", film.hasWords ? "Read or change it" : film.speaks ? "Your recording" : "Add words") { studio.go(film.hasWords || film.speaks ? .words(film.id) : .answer(film.id, 0)) }.accessibilityIdentifier("story-row") }
@@ -206,18 +206,25 @@ struct PicturesSheet: View {
                     Way(wanted.isEmpty ? "Let AI make \(missing.count == 1 ? "it" : "all \(missing.count)")" : "No AI pictures after all", wanted.isEmpty ? "About \(Say.money(Double(missing.count) * (studio.book.price(.picture, from: p) ?? 0))). You see the exact price before you say yes." : "Go back to your own pictures.", "sparkle") {
                         studio.change(film.id, wanted.isEmpty ? "Make the missing pictures" : "Use my own pictures") { f in for i in f.scenes.indices where f.scenes[i].picture == nil { f.scenes[i].wanted = wanted.isEmpty ? Wanted(from: p) : nil } }; dismiss()
                     }.accessibilityIdentifier("make-missing")
+                    again
                     useWords
                 }
                 Section2("How they look")
                 ForEach(Describer.styles, id: \.name) { s in Pick(s.name, on: (film.style ?? "Like a photo") == s.name) { studio.change(film.id, "Change how AI pictures look") { $0.style = s.name == "Like a photo" ? nil : s.name } } }
             }
         } else {
-            Sheet("No photos for this?", "You can still make it.") {
+            Sheet(missing.count == film.scenes.count ? "No photos for this?" : "Not enough photos?", "You can still make it.") {
+                again
                 useWords
                 Way("Take new ones", "Each scene says what to photograph. Take it with your Camera, then add it here.", "camera") { dismiss(); if let s = missing.first { studio.go(.scene(film.id, s.id)) } }.accessibilityIdentifier("take-new")
                 Way("Let AI make them", "This one costs money: about 4 cents a picture, paid to another company.", "sparkle") { dismiss(); studio.go(.services) }.accessibilityIdentifier("connect-service")
             }
         }
+    }
+    /// With a few photos in, they can take turns.
+    @ViewBuilder var again: some View {
+        let have = film.scenes.filter { $0.picture != nil }.count
+        if have > 0 { Way("Use the \(have == 1 ? "one" : "\(have)") you have", have == 1 ? "It shows in every scene." : "They take turns until every scene has one.", "photo.on.rectangle") { studio.change(film.id, "Use the photos again") { $0.reusePhotos() }; dismiss() }.accessibilityIdentifier("reuse-photos") }
     }
     var useWords: some View { Way("Use words only", film.hasWords ? "Your story in white letters on black, with the voice and music." : "Write a few lines. They show in white letters on black, with a voice and music.", "text.alignleft") { dismiss(); words() }.accessibilityIdentifier("words-only") }
 }

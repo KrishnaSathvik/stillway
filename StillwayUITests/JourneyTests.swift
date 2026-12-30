@@ -62,8 +62,9 @@ final class JourneyTests: XCTestCase {
         it("tell"); inView("tell"); snap("story-first"); tap("tell"); snap("question")
         for t in ["Everyone brought him their radios.", "One room, with the door always open.", "He opened at six."] { write("answer", t); tap("next") }
         snap("next-question"); tap("finish-story")
-        it("add-photos"); inView("add-photos", "no-photos"); snap("then-photos"); tap("add-photos"); pick(8)
-        it("make", 60); snap("ready"); tap("make"); made("film")
+        it("add-photos"); inView("add-photos", "no-photos"); snap("then-photos"); tap("add-photos"); pick(4)
+        says("to go", 60); snap("four-are-missing"); tap("no-photos"); it("reuse-photos"); snap("not-enough"); tap("reuse-photos")
+        it("make"); snap("ready"); tap("make"); made("film")
         tap("try-Warmer colors"); it("change"); snap("change-shown"); tap("change"); it("see-before", 60); snap("changed")
         tap("save"); tap("save-photos"); answer(true); says("in your Photos", 170); snap("saved")
     }
@@ -80,7 +81,7 @@ final class JourneyTests: XCTestCase {
     }
     func testE_thePhoneWritesTheStory() {
         open("E-written", "-swOpen", "home", "-swWriter", "YES"); tap("from-idea"); write("idea", "My grandfather’s radio shop"); tap("plan")
-        it("tell", 20); says("Read it before you go on"); snap("story-written"); tap("tell"); it("story-right"); snap("read-it"); tap("story-right"); it("add-photos"); snap("then-photos")
+        it("tell", 20); says("Read it, then go on"); snap("story-written"); tap("tell"); it("story-right"); snap("read-it"); tap("story-right"); it("add-photos"); snap("then-photos")
     }
     func testF_permissionRefused() {
         open("F-refused", "-swOpen", "home"); tap("more-ways"); it("from-Voice"); snap("more-ways"); tap("from-Voice"); it("record"); snap("your-voice"); tap("record"); Thread.sleep(forTimeInterval: 1.5); snap("may-it-listen"); answer(false)

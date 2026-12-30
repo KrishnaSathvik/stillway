@@ -12,6 +12,7 @@
 11-question | 4 | -swOpen answer:2:new
 12-plan-photos | 5 | -swOpen plan:new -swDemo told
 13-no-photos | 4 | -swOpen plan:new -swDemo told -swSheet pictures
+13b-not-enough | 4 | -swOpen plan:new -swDemo told,few -swSheet pictures
 14-plan-ready | 6 | -swOpen plan:new -swDemo told,filled
 15-plan-no-words | 6 | -swOpen plan:new -swDemo wordless,filled
 16-more-choices | 6 | -swOpen plan:new -swDemo told,filled -swSheet more

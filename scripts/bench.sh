@@ -35,19 +35,20 @@ round)
     grep -E "error:|^ld: |^Undefined|referenced from" -A1 build.log | grep -vE '^--$' | sed "s#$PWD/##g" | cut -c1-330 | awk '!seen[$0]++' | head -150 | note "Round $2 ${new:0:7} FAILED"; grep -E "error:" build.log | sed "s#$PWD/##g" | awk '!seen[$0]++' | head -300; exit 0
   fi
   { echo "It builds."; grep -E "(Stillway|Packages)/.*warning:" build.log | sed "s#$PWD/##g" | sort -u | cut -c1-240 | head -25; } | note "Round $2 ${new:0:7} BUILT"
-  if [[ "$message" == *"[tests"* ]]; then
+  mine() { [[ "$message" == *"[$1 here"* ]] && [ "${LANE:-main}" = main ] || { [[ "$message" == *"[$1"* && "$message" != *"[$1 here"* ]] && [ "${LANE:-main}" = tests ]; }; }
+  if mine tests; then
     rm -rf shots; for part in films walks services; do scripts/tests.sh $part > tests-$part.txt 2>&1; tail -60 tests-$part.txt | cut -c1-420 | note "Round $2 TESTS $part"; cat tests-$part.txt; done; hand shots | note "Round $2 FILES"
   fi
   # [ways light small]: the journeys, on those phones and looks.
-  w=$(sed -nE 's/.*\[ways( here)? ?([^]]*)\].*/\2/p' <<< "$message" | head -1); if [[ "$message" == *"[ways"* ]]; then
+  w=$(sed -nE 's/.*\[ways( here)? ?([^]]*)\].*/\2/p' <<< "$message" | head -1); if mine ways; then
     for l in ${w:-light small dark small-dark}; do rm -rf shots; scripts/tests.sh ways $l > tests-ways.txt 2>&1; tail -110 tests-ways.txt | cut -c1-300 | note "Round $2 WAYS $l"; done
   fi
-  if [[ "$message" == *"[pictures]"* ]]; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; small shots; hand shots | note "Round $2 FILES"; fi
+  if [[ "$message" == *"[pictures]"* && "${LANE:-main}" = main ]]; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; small shots; hand shots | note "Round $2 FILES"; fi
   if [[ "$message" == *"[film]"* ]]; then
     # The example film itself, smooth, to look at.
     rm -rf shots; MESSAGE= scripts/tests.sh smooth > tests-smooth.txt 2>&1; tail -20 tests-smooth.txt | cut -c1-420 | note "Round $2 FILM"; rm -f shots/*.txt; hand shots | note "Round $2 FILES"
   fi
-  if [[ "$message" == *"[release]"* ]]; then
+  if [[ "$message" == *"[release]"* && "${LANE:-main}" = main ]]; then
     # The version people would get: for a real iPhone, without the test states, not signed.
     xcodebuild build -project Stillway.xcodeproj -scheme Stillway -configuration Release -destination "generic/platform=iOS" -derivedDataPath release CODE_SIGNING_ALLOWED=NO > release.log 2>&1 && r="It builds for a real iPhone." || r="FAILED"
     app=$(find release -name Stillway.app -type d | head -1); { echo "$r"; du -sh "$app"; ls "$app" | head -60; echo "test words inside: $(strings "$app/Stillway" | grep -c "swDemo\|swOpen\|swStandIn")"; grep "error:" release.log | head -20; } | note "Round $2 RELEASE"
