@@ -343,7 +343,7 @@ struct MakingScreen: View {
                 }
                 Capsule().fill(Color.ink).frame(width: 92, height: 40).overlay { Text(making.state == .done ? "Done" : "\(Int(making.part * 100))%").font(.smallStrong).monospacedDigit().foregroundStyle(Color.paper).contentTransition(.numericText()) }.position(x: width / 2, y: 20)
             }.frame(width: width, height: top + CGFloat((film.scenes.count + cols - 1) / cols) * row + 10, alignment: .topLeading)
-        }.scrollBounceBehavior(.basedOnSize)
+        }.scrollBounceBehavior(.basedOnSize).mask { VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 28) } }
     }
     func isBad(_ s: Making.Step) -> Bool { if case .failed = s { true } else { false } }
     @ViewBuilder var foot: some View {

@@ -134,7 +134,7 @@ struct VoiceStart: View {
         Page("From your voice", back: { rec.forget(); studio.path.removeLast() }) {
             VStack(alignment: .leading, spacing: 0) {
                 Headline(one: head.0, two: head.1, size: .big).padding(.top, 8)
-                RecordFace(rec: rec).padding(.top, 40)
+                if rec.state != .denied { RecordFace(rec: rec).padding(.top, 40) }
                 if rec.state == .denied { Denied(what: "the microphone", why: "Without it Stillway can’t hear you. You can still open a recording you already have.").padding(.top, 20) }
                 if case .trouble(let t) = rec.state { Aside(t).padding(.top, 20) }
             }.sides()
@@ -198,6 +198,7 @@ struct RecordFoot: View {
         case .recording: HStack(spacing: 10) { Button("Pause") { rec.pause() }.buttonStyle(Soft()); Button("Stop") { rec.stop() }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("stop") }
         case .paused: HStack(spacing: 10) { Button("Stop") { rec.stop() }.buttonStyle(Soft()); Button("Go on") { Task { await rec.start() } }.buttonStyle(Lamp(wide: true)) }
         case .done: HStack(spacing: 10) { Button("Again") { play?.stop(); rec.forget() }.buttonStyle(Soft()); Button("Listen") { if let u = rec.url { play = try? AVAudioPlayer(contentsOf: u); play?.play() } }.buttonStyle(Soft()); Button(use) { play?.stop(); done() }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("use") }
+        case .denied: Button("Open the iPhone’s Settings") { Denied.settings() }.buttonStyle(Lamp(wide: true))
         default: Button { Task { await rec.start() } } label: { HStack(spacing: 10) { Dot(.change, 9); Text("Record") } }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("record")
         }
     }
@@ -207,11 +208,11 @@ struct Denied: View {
     let what: String, why: String
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Stillway may not use \(what).").font(.strong)
-            Text(why).font(.small).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
-            Button("Open the iPhone’s Settings") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }.buttonStyle(Words())
+            Text("Stillway may not use \(what).").titled()
+            Text(why).font(.body2).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
         }
     }
+    static func settings() { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
 }
 
 struct Ideas: View {

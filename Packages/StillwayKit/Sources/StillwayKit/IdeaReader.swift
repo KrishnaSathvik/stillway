@@ -2,6 +2,8 @@ import Foundation
 
 /// What can be read from one sentence without guessing: length, shape, money, what it's about.
 public struct Idea: Equatable, Sendable {
+    /// Everything that was written, as it was written.
+    public var text = ""
     public var subject: String
     public var title: String
     public var length: Double?
@@ -14,6 +16,7 @@ public struct Idea: Equatable, Sendable {
     public enum Mood: String, Sendable { case calm, warm, hopeful, happy, big, still }
 
     public init(_ text: String) {
+        self.text = text
         let t = text.trimmed
         let low = " " + t.lowercased().replacingOccurrences(of: "’", with: "'") + " "
         length = Self.length(in: low)

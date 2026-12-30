@@ -49,11 +49,11 @@ struct VoiceScreen: View {
         let kind = film.narrator.kind
         return VStack(spacing: 0) {
             SoundRow("You", "Read it yourself, scene by scene", icon: "mic", on: kind == .own, verb: "Record") { studio.go(.record(film.id, nil)) } use: { studio.go(.record(film.id, nil)) }.accessibilityIdentifier("voice-own")
-            SoundRow("The iPhone’s best voice", "Picked to match your language", shape: SoundShape.voice("best"), on: kind == .phone(id: nil), playing: heard == "best") { hear(nil) } use: { pick(.phone(id: nil), "Use the iPhone’s best voice") }
+            SoundRow("Best for you", "Picked by your iPhone", shape: SoundShape.voice("best"), on: kind == .phone(id: nil), playing: heard == "best") { hear(nil) } use: { pick(.phone(id: nil), "Use the iPhone’s best voice") }
             ForEach(voices.prefix(14)) { (v: Asker.Voice) in
                 SoundRow(v.name, v.quality > 1 ? "\(v.accent), natural" : v.accent, shape: SoundShape.voice(v.id), on: kind == .phone(id: v.id), playing: heard == v.id) { hear(v.id) } use: { pick(.phone(id: v.id), "Let \(v.name) read it") }
             }
-            SoundRow("No voice", "Pictures, words on screen and music", icon: "speaker.slash", on: kind == .silent) {} use: { pick(.silent, "Take the voice out") }.accessibilityIdentifier("voice-none")
+            SoundRow("No voice", "Only pictures and music", icon: "speaker.slash", on: kind == .silent) {} use: { pick(.silent, "Take the voice out") }.accessibilityIdentifier("voice-none")
         }
     }
     var how: some View {
@@ -125,7 +125,7 @@ struct RecordScreen: View {
                     HStack(spacing: 5) { ForEach(list.indices, id: \.self) { i in Capsule().fill(i == at ? Color.here : list[i].spoken?.made == "own" ? Color.done : Color.line).frame(height: 3) } }.padding(.top, 10).accessibilityElement().accessibilityLabel("Scene \(at + 1) of \(list.count)")
                     Text(s.name).font(.small).foregroundStyle(Color.quiet).padding(.top, 24)
                     Text(s.words).titled().lineSpacing(5).foregroundStyle(Color.ink).padding(.top, 6).fixedSize(horizontal: false, vertical: true)
-                    RecordFace(rec: rec).padding(.top, 30)
+                    if rec.state != .denied { RecordFace(rec: rec).padding(.top, 30) }
                     if rec.state == .denied { Denied(what: "the microphone", why: "Without it Stillway can’t hear you. The iPhone’s voices still work.").padding(.top, 16) }
                     if s.spoken?.made == "own", rec.state == .ready { HStack { Dot(.done); Text("You’ve read this one. Record again to replace it.").font(.small).foregroundStyle(Color.quiet) }.padding(.top, 16) }
                 }.sides()
@@ -215,7 +215,7 @@ struct SoundRow: View {
                     Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 14)).offset(x: playing ? 0 : 1).foregroundStyle(playing ? Color.paper : Color.ink).frame(width: 44, height: 44).background(playing ? Color.ink : Color.wash, in: Circle())
                 }.buttonStyle(Bare()).accessibilityLabel(playing ? "Stop \(title)" : "Hear \(title)")
             }
-            VStack(alignment: .leading, spacing: 2) { Text(title).font(on ? .strong : .body2).tracking(-0.2).foregroundStyle(Color.ink).lineLimit(1); Text(about).font(.small).foregroundStyle(Color.quiet).lineLimit(1) }.layoutPriority(1)
+            VStack(alignment: .leading, spacing: 2) { Text(title).font(on ? .strong : .body2).tracking(-0.2).foregroundStyle(Color.ink).lineLimit(1); if !about.isEmpty { Text(about).font(.small).foregroundStyle(Color.quiet).lineLimit(1) } }.layoutPriority(1)
             Spacer(minLength: 4)
             if !shape.isEmpty { SoundShape(bars: shape, moving: playing, on: on || playing).frame(width: 64, height: 26) }
             Group {

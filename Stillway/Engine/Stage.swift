@@ -179,7 +179,7 @@ final class Stage: @unchecked Sendable {
         if c.style != .box, c.place != .middle {
             let g = CIFilter.linearGradient(), h = size.height
             g.point0 = CGPoint(x: 0, y: c.place == .bottom ? 0 : h); g.point1 = CGPoint(x: 0, y: c.place == .bottom ? h * 0.46 : h * 0.54)
-            g.color0 = CIColor(red: 0, green: 0, blue: 0, alpha: 0.78); g.color1 = CIColor(red: 0, green: 0, blue: 0, alpha: 0)
+            g.color0 = CIColor(red: 0, green: 0, blue: 0, alpha: 0.88); g.color1 = CIColor(red: 0, green: 0, blue: 0, alpha: 0)
             let a = band(t, line.start - 0.2, line.end + 0.2, 0.2)
             if let o = g.outputImage?.cropped(to: frame) { under = over(alpha(o, a), under) }
         }
@@ -193,7 +193,8 @@ final class Stage: @unchecked Sendable {
         let c = CIImage(cgImage: i), e = c.extent
         // Phone apps put their own buttons at the bottom of tall films, so captions keep clear of them.
         let edge = film.shape == .tall ? size.height * 0.17 : size.height * 0.075
-        let y = switch place { case .top: size.height - e.height - edge * 0.9; case .middle: (size.height - e.height) / 2; case .bottom: edge }
+        let air = weight == .medium && !box ? points * (Lettering.cloud - 0.55) : 0
+        let y = switch place { case .top: size.height - e.height - edge * 0.9 + air; case .middle: (size.height - e.height) / 2; case .bottom: edge - air }
         let out = c.transformed(by: .init(translationX: ((size.width - e.width) / 2).rounded(), y: y.rounded()))
         lock.withLock { if texts.count > 160 { texts.removeAll() }; texts[key] = out }
         return out
@@ -222,6 +223,8 @@ enum Lettering {
     enum Weight: String { case light = "Light", regular = "Regular", medium = "Medium", semi = "Semi" }
     static func font(_ size: Double, _ w: Weight) -> UIFont { UIFont(name: "StillwayText-\(w.rawValue)", size: size) ?? .systemFont(ofSize: size, weight: w == .light ? .light : w == .regular ? .regular : .medium) }
 
+    /// Room around a caption for its cloud, in letter heights.
+    static let cloud = 1.5
     static func draw(_ t: String, second: String, points: Double, weight: Weight, width: Double, box: Bool, lit: Int?) -> CGImage {
         let para = NSMutableParagraphStyle(); para.alignment = .center; para.lineBreakMode = .byWordWrapping; para.lineHeightMultiple = points > 50 ? 0.96 : 1.02; para.lineBreakStrategy = .pushOut
         let small = weight == .medium
@@ -237,7 +240,7 @@ enum Lettering {
             }
         }
         if !second.isEmpty { var b = a; b[.font] = font(points * 0.42, .regular); b[.kern] = -points * 0.004; b[.foregroundColor] = UIColor.white.withAlphaComponent(0.82); s.append(NSAttributedString(string: "\n" + second, attributes: b)) }
-        let pad = points * 0.55
+        let pad = points * (small && !box ? cloud : 0.55)
         let r = s.boundingRect(with: CGSize(width: width, height: 5000), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         let size = CGSize(width: ceil(r.width) + pad * 2, height: ceil(r.height) + pad * 2)
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false; f.preferredRange = .standard
@@ -245,9 +248,8 @@ enum Lettering {
             if box { UIColor(red: 0.055, green: 0.059, blue: 0.063, alpha: 0.86).setFill(); UIBezierPath(roundedRect: CGRect(x: pad * 0.32, y: pad * 0.5, width: size.width - pad * 0.64, height: size.height - pad), cornerRadius: points * 0.22).fill() }
             // Handwriting, leaves, a white shirt: a soft dark cloud behind the letters keeps them readable on anything.
             if small, !box, let g = UIGraphicsGetCurrentContext() {
-                g.saveGState(); g.setShadow(offset: CGSize(width: size.width * 2, height: 0), blur: points * 0.6, color: UIColor.black.withAlphaComponent(0.6).cgColor)
-                let dark = NSMutableAttributedString(attributedString: s); dark.removeAttribute(.shadow, range: NSRange(location: 0, length: dark.length)); dark.addAttribute(.foregroundColor, value: UIColor.black, range: NSRange(location: 0, length: dark.length))
-                for _ in 0..<2 { dark.draw(with: CGRect(x: pad - size.width * 2, y: pad, width: ceil(r.width), height: ceil(r.height)), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil) }
+                g.saveGState(); g.setShadow(offset: CGSize(width: size.width * 2, height: 0), blur: points * 1.1, color: UIColor.black.withAlphaComponent(0.86).cgColor)
+                UIColor.black.setFill(); UIBezierPath(roundedRect: CGRect(x: pad - size.width * 2 + points * 0.1, y: pad + points * 0.16, width: ceil(r.width) - points * 0.2, height: ceil(r.height) - points * 0.32), cornerRadius: points * 0.5).fill()
                 g.restoreGState()
             }
             s.draw(with: CGRect(x: pad, y: pad, width: ceil(r.width), height: ceil(r.height)), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)

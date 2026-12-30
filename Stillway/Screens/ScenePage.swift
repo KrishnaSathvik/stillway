@@ -306,7 +306,7 @@ struct SoundSheet: View {
     var body: some View {
         Sheet("What do you hear there?", "It plays softly under this scene.") {
             SoundRow("Nothing", "Only the voice and the music", icon: "speaker.slash", on: now.sound == nil) {} use: { put(nil); player?.stop(); heard = nil }
-            ForEach(PlaceSounds.all, id: \.id) { p in SoundRow(p.name, "Soft, under the scene", shape: SoundShape.voice(p.id), on: now.sound?.kind == .place(p.id), playing: heard == p.id) { if let u = Files.place(p.id) { hear(u, p.id) } } use: { put(.place(p.id)) } }
+            ForEach(PlaceSounds.all, id: \.id) { p in SoundRow(p.name, "", shape: SoundShape.voice(p.id), on: now.sound?.kind == .place(p.id), playing: heard == p.id) { if let u = Files.place(p.id) { hear(u, p.id) } } use: { put(.place(p.id)) } }
             if case .file(_, let n)? = now.sound?.kind { Pick(n, on: true) {} }
             Row("Use a sound of yours") { files = true }
             if let s = now.sound { Section2("How loud"); Ruler(value: Binding(get: { s.volume }, set: { v in let id = scene.id; player?.volume = Float(v); studio.change(film.id, "Change the loudness of the sound") { $0[id]?.sound?.volume = v } }), range: 0.05...1, step: 0.05, ends: ("Soft", "Loud"), name: "Loudness", say: { "\(Int($0 * 100)) percent" }) }
@@ -366,9 +366,38 @@ struct JoinSheet: View {
     var now: Scene { studio[film.id]?[scene.id] ?? scene }
     var body: some View {
         Sheet("How does it begin?") {
-            ForEach(Join.allCases) { j in Pick(j.name, on: (now.join ?? film.join) == j) { let id = scene.id; studio.change(film.id, "Change how \(scene.name) begins") { $0[id]?.join = j } } }
+            ForEach(Join.allCases) { j in
+                Button { let id = scene.id; studio.change(film.id, "Change how \(scene.name) begins") { $0[id]?.join = j }; UISelectionFeedbackGenerator().selectionChanged() } label: {
+                    HStack(spacing: 18) { JoinMark(film: film, scene: scene, join: j).frame(width: 118, height: 44); Text(j.name).font((now.join ?? film.join) == j ? .strong : .body2).foregroundStyle(Color.ink); Spacer(); Dot(.here).opacity((now.join ?? film.join) == j ? 1 : 0) }.padding(.vertical, 9).hair().contentShape(Rectangle())
+                }.buttonStyle(Bare()).accessibilityLabel(j.name).accessibilityAddTraits((now.join ?? film.join) == j ? .isSelected : [])
+            }
             Button("Use this between all scenes") { let j = now.join ?? film.join; studio.change(film.id, "Change how scenes begin") { f in f.join = j; for i in f.scenes.indices { f.scenes[i].join = nil } } }.buttonStyle(Words(color: .quiet)).padding(.top, 6)
         }
+    }
+}
+
+/// The scene before and this one, halfway through the change.
+struct JoinMark: View {
+    let film: Film, scene: Scene, join: Join
+    var body: some View {
+        let i = film.index(scene.id) ?? 0, before = film.scenes[max(0, i - 1)]
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height, half = w / 2
+            ZStack(alignment: .leading) {
+                switch join {
+                case .blend:
+                    SceneCard(scene: before, film: film, most: 260, corner: 0, plus: false).frame(width: w * 0.68, height: h)
+                    SceneCard(scene: scene, film: film, most: 260, corner: 0, plus: false).frame(width: w * 0.68, height: h).mask(LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .center)).offset(x: w * 0.32)
+                case .slide:
+                    SceneCard(scene: before, film: film, most: 260, corner: 0, plus: false).frame(width: half, height: h)
+                    SceneCard(scene: scene, film: film, most: 260, corner: 0, plus: false).frame(width: w * 0.62, height: h).shadow(color: .black.opacity(0.5), radius: 5, x: -2).offset(x: w * 0.38)
+                default:
+                    SceneCard(scene: before, film: film, most: 260, corner: 0, plus: false).frame(width: half, height: h)
+                    SceneCard(scene: scene, film: film, most: 260, corner: 0, plus: false).frame(width: half, height: h).offset(x: half)
+                    if join != .cut { LinearGradient(colors: [.clear, join == .dark ? .black : .white, .clear], startPoint: .leading, endPoint: .trailing).frame(width: w * 0.66, height: h).offset(x: w * 0.17) }
+                }
+            }.frame(width: w, height: h, alignment: .leading)
+        }.clipShape(RoundedRectangle(cornerRadius: 5)).accessibilityHidden(true)
     }
 }
 

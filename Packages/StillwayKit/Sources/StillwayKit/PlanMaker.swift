@@ -40,7 +40,14 @@ public enum PlanMaker {
         guard !idea.subject.isEmpty else { return "" }
         // "Happy birthday Priya" is a greeting, not a subject.
         if Idea.has(idea.subject.lowercased().split(separator: " ").first.map(String.init) ?? "", ["happy", "dear", "congratulations", "congrats", "thank", "thanks", "goodbye", "hello", "hi", "welcome", "good", "merry", "get", "make", "show", "tell", "i", "we", "he", "she", "they", "it", "this", "there", "when", "once"]) { return idea.subject.prefix(1).uppercased() + idea.subject.dropFirst() + "." }
-        return "A film about " + lowerFirst(idea.subject) + "."
+        return "A film about " + lowerFirst(idea.subject) + "." + more(idea.text)
+    }
+    /// What else was said: "He could fix anything." Lengths and limits aren't part of the story.
+    static func more(_ text: String) -> String {
+        let all = text.replacingOccurrences(of: "\n", with: " ").split(omittingEmptySubsequences: true) { ".!?".contains($0) }
+        guard all.count > 1, all.count < 8 else { return "" }
+        let kept = all.dropFirst().map { String($0).trimmed }.filter { l in l.count > 8 && l.first?.isUppercase == true && !l.contains("$") && l.firstMatch(of: /\d+\s*(?:-|\s)?(?:sec|min|dollar)/) == nil && !Idea.has(l.lowercased(), ["minute", "minutes", "seconds", "budget", "spend", "make it", "wide", "tall", "square", "vertical"]) }
+        return kept.isEmpty ? "" : " " + kept.joined(separator: ". ") + "."
     }
 
     static func lowerFirst(_ s: String) -> String {

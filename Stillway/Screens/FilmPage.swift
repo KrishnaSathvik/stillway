@@ -105,7 +105,7 @@ struct FilmScreen: View {
     @ViewBuilder func rays(_ m: Plan, _ strip: Strip, _ size: CGSize) -> some View {
         if let p = proposal, !p.scenes.isEmpty {
             let y0 = m.top + m.ph + m.gap + m.sh, lampAt = CGPoint(x: size.width - 28 - lamp / 2, y: size.height + 16)
-            let n = p.scenes.count, gap: CGFloat = n > 8 ? 3 : 6, w = min((m.w - gap * CGFloat(n - 1)) / CGFloat(n), 168), room = size.height - y0 - 28 - 26 - 62, h = min(room, max(w * 1.5, 150), 250)
+            let n = p.scenes.count, gap: CGFloat = n > 8 ? 3 : 6, w = min((m.w - gap * CGFloat(n - 1)) / CGFloat(n), 168), room = size.height - y0 - 28 - 42 - 60, h = min(room, max(w * 1.5, 150), 250)
             let left = 20 + (m.w - w * CGFloat(n) - gap * CGFloat(n - 1)) / 2
             if h > 70 {
                 let top = y0 + 28 + max(0, (room - h) / 2), names = w >= 56
@@ -114,12 +114,12 @@ struct FilmScreen: View {
                         if let x = p.film[id] ?? film[id] {
                             VStack(alignment: .leading, spacing: 6) {
                                 SceneCard(scene: x, film: p.film, most: 500, corner: w < 40 ? 3 : 6, plus: false).frame(width: w, height: h).opacity(p.film[id] == nil ? 0.3 : 1)
-                                if names { Text(x.name).font(.tiny).foregroundStyle(Color.ink).lineLimit(1).frame(width: w, alignment: .leading) }
+                                if names { Text(x.name).font(.tiny).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.85).frame(width: w, height: 34, alignment: .topLeading) }
                             }.offset(x: left + CGFloat(i) * (w + gap), y: top)
                         }
                     }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).transition(.opacity).accessibilityElement().accessibilityLabel("What will change: \(Say.list(p.scenes.compactMap { (p.film[$0] ?? film[$0])?.name }))")
-                Rays(from: lampAt, to: p.scenes.indices.map { CGPoint(x: left + CGFloat($0) * (w + gap) + w / 2, y: top + h + (names ? 32 : 12)) }, up: true, grown: grown, spread: min(90, lamp * 0.5)).padding(.bottom, -20)
+                Rays(from: lampAt, to: p.scenes.indices.map { CGPoint(x: left + CGFloat($0) * (w + gap) + w / 2, y: top + h + (names ? 50 : 12)) }, up: true, grown: grown, spread: min(90, lamp * 0.5)).padding(.bottom, -20)
             } else {
                 Rays(from: lampAt, to: p.scenes.compactMap { id in strip.frame(id).map { CGPoint(x: 20 + $0.midX, y: y0 + 11) } }, up: true, grown: grown, spread: min(90, lamp * 0.5)).padding(.bottom, -20)
             }

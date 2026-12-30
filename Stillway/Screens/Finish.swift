@@ -78,7 +78,8 @@ struct SaveScreen: View {
         case .saved: Button("Done") { studio.path = [] }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("saved-done")
         default:
             VStack(spacing: 2) {
-                Button("Save to Photos") { photos() }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("save-photos")
+                if state == .denied { Button("Open the iPhone’s Settings") { Denied.settings() }.buttonStyle(Lamp(wide: true)) }
+                else { Button("Save to Photos") { photos() }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("save-photos") }
                 HStack(spacing: 30) { Button("Share") { get { share = true } }.accessibilityIdentifier("share"); Button("Save to Files") { get { move = true } } }.buttonStyle(Words(color: .quiet))
             }
         }

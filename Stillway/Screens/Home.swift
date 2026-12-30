@@ -104,8 +104,8 @@ struct Home: View {
                     Button { studio.go(f.stage == .made ? .film(f.id) : .plan(f.id)) } label: {
                         VStack(alignment: .leading, spacing: 0) {
                             Cover(film: f).frame(width: ww, height: h)
-                                .overlay(alignment: .topLeading) { if !front { Text(f.title).font(.smallStrong).foregroundStyle(.white).lineLimit(1).shadow(color: .black.opacity(0.55), radius: 5).padding(.horizontal, 12).padding(.top, 10) } }
-                                .overlay(alignment: .top) { if !front { LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom).frame(height: 44).clipShape(RoundedRectangle(cornerRadius: 6)).blendMode(.multiply).allowsHitTesting(false) } }
+                                .overlay(alignment: .top) { if !front { LinearGradient(colors: [.black.opacity(0.62), .black.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom).frame(height: 66).clipShape(RoundedRectangle(cornerRadius: 6)).allowsHitTesting(false) } }
+                                .overlay(alignment: .topLeading) { if !front { Text(f.title).font(.smallStrong).foregroundStyle(.white).lineLimit(1).shadow(color: .black.opacity(0.55), radius: 5).padding(.horizontal, 12).padding(.top, 22) } }
                                 .overlay(alignment: .bottomLeading) { if front, f.stage == .made { Image(systemName: "play.fill").font(.system(size: 14)).foregroundStyle(Color(white: 0.06)).offset(x: 1).frame(width: 40, height: 40).background(.white, in: Circle()).padding(12) } }
                             if front { Caption(film: f).frame(width: ww, alignment: .leading).padding(.top, 10) }
                         }
