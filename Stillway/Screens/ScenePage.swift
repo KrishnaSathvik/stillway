@@ -378,7 +378,7 @@ struct WhoSheet: View {
             ForEach(studio.people) { p in Pick(p.name, on: now.people.contains(p.id)) { let id = scene.id; studio.change(film.id, "Change who is in \(scene.name)") { f in if let k = f[id]?.people.firstIndex(of: p.id) { f[id]?.people.remove(at: k) } else { f[id]?.people.append(p.id) } } } }
             Row("Add a person") { new = .person }
             Section2("Place")
-            ForEach(studio.places) { p in Pick(p.name, on: now.place == p.id) { let id = scene.id; studio.change(film.id, "Change where \(scene.name) is") { $0[id]?.place = $0[id]?.place == p.id ? nil : p.id } } }
+            ForEach(studio.places) { p in Pick(p.name, on: now.place == p.id) { let id = scene.id, to = now.place == p.id ? nil : p.id; studio.change(film.id, "Change where \(scene.name) is") { $0[id]?.place = to } } }
             Row("Add a place") { new = .place }
         }.sheet(item: $new) { k in NameSheet(title: k == .person ? "Who is it?" : "Which place?", text: "") { n in
             let id = scene.id

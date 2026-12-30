@@ -215,7 +215,7 @@ struct FilmScreen: View {
     var pictureQuote: (Film, Quote)? {
         guard case .picture(let ask, let ids)? = answer, let p = studio.painter else { return nil }
         var f = film
-        for i in ids where !(f[i]?.locked ?? true) { f[i]?.wanted = Wanted(ask: "\(f[i]?.see.trimmed ?? ""). Change: \(ask)", from: p) }
+        for i in ids { if let s = film[i], !s.locked { f[i]?.wanted = Wanted(ask: "\(s.see.trimmed). Change: \(ask)", from: p) } }
         return (f, studio.quote(f))
     }
     var lampWords: String {
