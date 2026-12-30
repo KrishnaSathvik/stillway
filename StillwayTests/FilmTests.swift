@@ -58,6 +58,12 @@ import UIKit
         print("FILM \(whole.path)")
     }
 
+    /// The example as people would save it, smooth. Takes a quarter of an hour without a graphics chip, so only when asked for.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SMOOTH"] != nil)) func theExampleSmooth() async throws {
+        let u = try await save(try example(), rate: 30), to = FileManager.default.temporaryDirectory.appendingPathComponent("example-smooth.mp4"); try? FileManager.default.removeItem(at: to); try FileManager.default.moveItem(at: u, to: to)
+        print("FILM \(to.path)")
+    }
+
     @Test func captionsAreInThePicture() async throws {
         var f = try example(); f.scenes = Array(f.scenes[4...5]); f.opening = nil; f.closing = nil; f.music = nil
         let line = try #require(CaptionMaker.lines(for: f).first), at = (line.start + line.end) / 2, low = CGRect(x: 0.15, y: 0.72, width: 0.7, height: 0.24)
