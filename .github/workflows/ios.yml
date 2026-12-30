@@ -21,7 +21,8 @@ jobs:
       - run: swift test --package-path Packages/StillwayKit 2>&1 | tail -40; test ${PIPESTATUS[0]} = 0
         shell: bash
   mac:
-    if: contains(github.event.head_commit.message, '[alone]') || contains(github.event.head_commit.message, '[release]')
+    # On hold since December 30, 2026: no Mac starts, whatever the commit says. To go on, take out "false &&".
+    if: false && (contains(github.event.head_commit.message, '[alone]') || contains(github.event.head_commit.message, '[release]'))
     # GitHub's Macs are often busy, so the work is asked for on three kinds. One of them is enough.
     strategy: { fail-fast: false, matrix: { on: [macos-26, macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.on }}

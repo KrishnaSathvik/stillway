@@ -111,7 +111,7 @@ struct PlanScreen: View {
                 }.padding(.horizontal, 20)
             }.scrollIndicators(.hidden).padding(.top, cardTop).onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x + $0.contentInsets.leading } action: { offset = $1 }
                 // The first scene that needs something is in view.
-                .onAppear { show(reader, 0.25) }.onChange(of: step) { show(reader, 0) }
+                .onAppear { show(reader, 0.25) }.onChange(of: targets) { show(reader, 0) }
             }
         }
     }
@@ -317,7 +317,8 @@ struct AnswerScreen: View {
                 Headline(one: s.ask ?? "What do you want to say here?", size: .big).padding(.top, 6).id(s.id)
                 WriteBox(text: $text, hint: "Say it the way you’d tell a friend", lines: (PlanScreen.small ? 2 : 3)...9).focused($typing).padding(.top, 18).accessibilityIdentifier("answer")
                 let n = Timing.voiceLength(of: Scene(name: "", words: text))
-                Aside(n > 0.5 ? "About \(Say.length(n)) when the voice reads it." : "One or two sentences. A voice reads them out.").padding(.top, 10).padding(.leading, 4)
+                // With a photo above it, there's no room for this line on the smallest iPhones.
+                if !PlanScreen.small || s.picture == nil { Aside(n > 0.5 ? "About \(Say.length(n)) when the voice reads it." : "One or two sentences. A voice reads them out.").padding(.top, 10).padding(.leading, 4) }
             }.sides()
         } trail: {
             if start + 1 < scenes.count { Button("Finish") { finish() }.buttonStyle(Words()).accessibilityIdentifier("finish-story") }

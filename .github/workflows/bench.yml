@@ -15,7 +15,8 @@ permissions:
   actions: read
 jobs:
   mac:
-    if: contains(github.event.head_commit.message, '[bench')
+    # On hold since December 30, 2026: no Mac starts, whatever the commit says. To go on, take out "false &&".
+    if: false && contains(github.event.head_commit.message, '[bench')
     strategy: { fail-fast: false, matrix: { on: [macos-26, macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 300

@@ -29,7 +29,7 @@ struct Welcome: View {
             VStack(spacing: 12) {
                 Button { watching = true } label: { HStack(spacing: 9) { Image(systemName: "play.fill").font(.system(size: 12)); Text("Watch an example") } }.buttonStyle(Glass()).accessibilityIdentifier("example")
                 Text("Free, no account. Your photos stay on your iPhone.").font(.small).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 20)
-            }.padding(.bottom, 12).padding(.top, 60).frame(maxWidth: .infinity).background { LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
+            }.padding(.bottom, 12).padding(.top, 60).frame(maxWidth: .infinity).background { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.62), location: 0.6), .init(color: .black.opacity(0.86), location: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
         }
         .background(Color.paper).onAppear { withAnimation(still ? nil : .smooth(duration: 1.1)) { lit = true } }
         .fullScreenCover(isPresented: $watching) { Cinema(film: studio[Example.id] ?? Example.film()) }
