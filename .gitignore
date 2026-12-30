@@ -1,0 +1,12 @@
+build/
+build-release/
+release/
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+__pycache__/
+*.p8
+*.mobileprovision
+.env
