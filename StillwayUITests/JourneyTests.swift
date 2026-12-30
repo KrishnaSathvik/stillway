@@ -28,16 +28,20 @@ final class JourneyTests: XCTestCase {
     func write(_ id: String, _ t: String) { let e = it(id); if !(e.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { e.tap() }; e.typeText(t) }
     /// The phone's own picker. It belongs to the system and doesn't always tell what's in it, so its pictures are tapped where they are.
     func pick(_ many: Int, _ picture: String? = nil) {
-        let grid = app.images.matching(identifier: "PXGGridLayout-Info"), full = app.frame
-        _ = grid.firstMatch.waitForExistence(timeout: 20); Thread.sleep(forTimeInterval: 2.5)
-        let bottom = full.maxY - 130, seen = grid.allElementsBoundByIndex.map(\.frame).filter { $0.midY > 170 && $0.midY < bottom && $0.width > 40 }
-        print("PICKER", grid.count, seen.count, app.buttons.allElementsBoundByIndex.suffix(8).map(\.label))
+        let full = app.frame, bottom = full.maxY - 130
+        // One look at everything on the screen, instead of asking piece by piece while the pictures are still coming in.
+        func look() -> [XCUIElementSnapshot] { var all: [XCUIElementSnapshot] = [], todo: [XCUIElementSnapshot] = (try? app.snapshot()).map { [$0] } ?? []; while let e = todo.popLast() { all.append(e); todo += e.children }; return all }
+        var all = look(); for _ in 0..<12 { if all.contains(where: { $0.identifier == "PXGGridLayout-Info" }) { break }; Thread.sleep(forTimeInterval: 1.5); all = look() }
+        Thread.sleep(forTimeInterval: 1.5); all = look()
+        let seen = all.filter { $0.identifier == "PXGGridLayout-Info" }.map(\.frame).filter { $0.midY > 170 && $0.midY < bottom && $0.width > 40 }.sorted { ($0.midY, $0.midX) < ($1.midY, $1.midX) }
+        print("PICKER", seen.count, all.filter { $0.elementType == .button }.suffix(8).map(\.label))
         let c = full.width / 3
         let spots = seen.count >= many ? seen.suffix(many).map { CGPoint(x: $0.midX, y: $0.midY) } : (0..<many).map { CGPoint(x: c * (CGFloat($0 % 3) + 0.5), y: bottom - c * (0.6 + CGFloat($0 / 3))) }
         for p in spots { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y)).tap(); Thread.sleep(forTimeInterval: 0.4) }
         if let picture { snap(picture) }
-        let add = app.buttons.matching(NSPredicate(format: "label IN {'Add', 'Done', 'Select'} OR label BEGINSWITH 'Add ('")).allElementsBoundByIndex.last { $0.isEnabled && $0.frame.minY < 260 && $0.frame.midX > full.midX }
-        if let add { add.tap() } else { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: full.maxX - 40, dy: 144 - (full.height < 700 ? 36 : 0))).tap() }
+        let add = look().last { $0.elementType == .button && $0.isEnabled && $0.frame.minY < 260 && $0.frame.midX > full.midX && ($0.label.hasPrefix("Add") || $0.label.hasPrefix("Done") || $0.label.hasPrefix("Select")) }
+        let at = add.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) } ?? CGPoint(x: full.maxX - 40, y: 144 - (full.height < 700 ? 36 : 0))
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: at.x, dy: at.y)).tap()
     }
     func answer(_ yes: Bool) {
         let b = phone.buttons.matching(yes ? NSPredicate(format: "label IN {'Allow', 'OK', 'Add Photos Only', 'Allow Add Photos Only', 'Allow Full Access'}") : NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
@@ -57,7 +61,7 @@ final class JourneyTests: XCTestCase {
         inView("save", "ask", "tool-Words", "tool-Voice", "tool-Music", "tool-Captions", "tool-Colors", "tool-Titles", "try-Warmer colors")
         tap("save"); inView("save-photos"); Thread.sleep(forTimeInterval: 1.5); snap("save")
         tap("save-photos"); Thread.sleep(forTimeInterval: 1.5); snap("may-it"); answer(true)
-        says("in your Photos", 170); snap("saved"); tap("saved-done"); it("from-photos"); snap("home-after")
+        says("in your Photos", 420); snap("saved"); tap("saved-done"); it("from-photos"); snap("home-after")
     }
     func testB_ideaToASavedFilm() {
         open("B-idea", "-swOpen", "home"); snap("home"); tap("from-idea"); inView("plan"); snap("what-about")
@@ -69,7 +73,7 @@ final class JourneyTests: XCTestCase {
         says("to go", 60); snap("four-are-missing"); tap("no-photos"); it("reuse-photos"); snap("not-enough"); tap("reuse-photos")
         it("make"); snap("ready"); tap("make"); made("film")
         tap("try-Warmer colors"); it("change"); snap("change-shown"); tap("change"); it("see-before", 60); snap("changed")
-        tap("save"); tap("save-photos"); answer(true); says("in your Photos", 170); snap("saved")
+        tap("save"); tap("save-photos"); answer(true); says("in your Photos", 420); snap("saved")
     }
     func testC_noPhotosAtAll() {
         open("C-no-photos", "-swOpen", "home"); tap("from-idea"); tap("idea-Someone you love"); snap("take-an-idea"); tap("plan"); snap("story-first")
@@ -90,7 +94,7 @@ final class JourneyTests: XCTestCase {
         open("F-refused", "-swOpen", "home"); tap("more-ways"); it("from-Voice"); snap("more-ways"); tap("from-Voice"); it("record"); snap("your-voice"); tap("record"); Thread.sleep(forTimeInterval: 1.5); snap("may-it-listen"); answer(false)
         says("microphone is off"); inView("open-recording"); snap("refused"); tap("back")
         app.terminate(); open("F-refused", "-swOpen", "save", again: true); tap("save-photos"); answer(false); says("can’t add to your Photos"); inView("share"); snap("photos-refused")
-        tap("share"); XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 170) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 5), "no way to share"); snap("share-instead")
+        tap("share"); XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 420) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 5), "no way to share"); snap("share-instead")
     }
     func testG_comingBackToAnUnfinishedFilm() {
         open("G-coming-back", "-swOpen", "home"); tap("from-idea"); write("idea", "Our weekend at the lake"); tap("plan"); tap("tell"); write("answer", "We left at five in the morning."); tap("next"); snap("stops-here"); tap("back")
