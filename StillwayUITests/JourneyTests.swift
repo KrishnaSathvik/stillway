@@ -6,7 +6,7 @@ final class JourneyTests: XCTestCase {
     var app: XCUIApplication!, name0 = "", n = 0
     let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     override func setUp() { continueAfterFailure = false }
-    override func record(_ issue: XCTIssue) { snap("stuck"); print("STUCK", app?.debugDescription.prefix(9000) ?? ""); super.record(issue) }
+    override func record(_ issue: XCTIssue) { print("ISSUE", issue.type.rawValue, issue.compactDescription); guard [.assertionFailure, .thrownError, .uncaughtException].contains(issue.type) else { super.record(issue); return }; snap("stuck"); print("STUCK", app?.debugDescription.prefix(9000) ?? ""); super.record(issue) }
     func open(_ name: String, _ more: String..., again: Bool = false) {
         if !again { name0 = name; n = 0 }
         app = XCUIApplication(); app.launchArguments = ["-swRoot", "way-\(name)", "-swQuick", "YES", "-AppleLanguages", "(en-US)", "-AppleLocale", "en_US"] + (again ? [] : ["-swReset", "YES"]) + (more.contains("-swWriter") ? [] : ["-swNoWriter", "YES"]) + more

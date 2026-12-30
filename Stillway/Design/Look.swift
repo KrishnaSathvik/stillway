@@ -137,9 +137,9 @@ struct Page<Content: View, Trail: View, Foot: View>: View {
     }
     var body: some View {
         ScrollViewReader { r in
-            ScrollView { VStack(alignment: .leading, spacing: 0) { content }.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 28) }
+            ScrollView { VStack(alignment: .leading, spacing: 0) { content }.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 28).id("top") }
                 .scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
-                .environment(\.reveal) { id in withAnimation(.smooth(duration: 0.35)) { r.scrollTo(id, anchor: .bottom) } }
+                .environment(\.reveal) { id in withAnimation(.smooth(duration: 0.35)) { r.scrollTo(id, anchor: id == "top" ? .top : .bottom) } }
         }
             .safeAreaInset(edge: .top, spacing: 0) { Top(title: title, back: back ?? { dismiss() }) { trail } }
             .safeAreaInset(edge: .bottom, spacing: 0) { if Foot.self != EmptyView.self { foot.sides().padding(.top, 10).padding(.bottom, 10).frame(maxWidth: .infinity).background { VStack(spacing: 0) { LinearGradient(colors: [.paper.opacity(0), .paper], startPoint: .top, endPoint: .bottom).frame(height: 26); Color.paper }.padding(.top, -26).ignoresSafeArea(edges: .bottom) } } }
@@ -181,6 +181,7 @@ struct Sheet<Content: View>: View {
 
 /// Where you are on the way to a film. Green is finished, blue is now.
 struct Steps: View {
+    @Environment(\.reveal) private var reveal
     let all: [Step], now: Step; var done: (Step) -> Bool = { _ in false }
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -192,6 +193,8 @@ struct Steps: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }.padding(.top, 8).accessibilityElement(children: .ignore).accessibilityLabel("Step \((all.firstIndex(of: now) ?? 0) + 1) of \(all.count), \(now.name)").accessibilityIdentifier("steps-\(now.rawValue)")
+            // The next step begins at the top of the page.
+            .onChange(of: now) { reveal("top") }
     }
 }
 /// A choice that needs a sentence: what it is, and what it means for you.

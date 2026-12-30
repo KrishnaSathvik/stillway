@@ -34,8 +34,8 @@ struct PlanScreen: View {
                 if step == .film, !film.speaks { HStack(alignment: .firstTextBaseline, spacing: 9) { Dot(.change); Text(film.scenes.contains(where: \.keepsClipSound) ? "No voice is added. You hear your videos and the music." : "Nobody speaks in this film. It’s only pictures and music.").font(.body2).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true) }.padding(.top, 12).accessibilityElement(children: .combine).accessibilityIdentifier("no-words-yet") }
                 else if let note { Text(note).font(.body2).foregroundStyle(Color.quiet).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, 12) }
             }.sides()
-            fan.padding(.top, 20)
-            rows.sides().padding(.top, 14)
+            fan.padding(.top, Self.small ? 14 : 20)
+            rows.sides().padding(.top, Self.small ? 6 : 14)
         } trail: {
             Menu { Button("Order of scenes") { studio.go(.order(film.id)) }; Button("Add a scene") { addScene() }; Button("Name and description") { sheet = .story }; Divider(); Button("Move to trash", role: .destructive) { studio.path = []; studio.trash(film.id) } } label: { Icon("ellipsis", 18).frame(width: 44, height: 44) }.accessibilityLabel("More").accessibilityIdentifier("more").padding(.trailing, -12)
         }
@@ -84,8 +84,10 @@ struct PlanScreen: View {
 
     var widths: [CGFloat] { let t = Timing(film); return t.slots.map { min(176, max(92, CGFloat($0.length) * 9.5 + 40)) } }
     var targets: Set<Scene.ID> { Set((step == .film ? film.scenes : step == .photos ? empty : unsaid.isEmpty ? film.scenes : unsaid).map(\.id)) }
+    /// On the smallest iPhones the cards are lower, so the rows under them can be seen without scrolling.
+    static var small: Bool { UIScreen.main.bounds.height < 740 }
     var fan: some View {
-        let ws = widths, gap: CGFloat = 7, cardTop: CGFloat = 152
+        let ws = widths, gap: CGFloat = 7, cardTop: CGFloat = Self.small ? 106 : 152, tall: CGFloat = Self.small ? 126 : 196
         var xs: [CGFloat] = [], x: CGFloat = 20
         for w in ws { xs.append(x + w / 2); x += w + gap }
         let to = zip(film.scenes, xs).filter { targets.contains($0.0.id) }.map { CGPoint(x: $0.1 - offset, y: cardTop - 13) }.filter { $0.x > -260 && $0.x < width + 260 }
@@ -97,7 +99,7 @@ struct PlanScreen: View {
                     ForEach(Array(film.scenes.enumerated()), id: \.element.id) { i, s in
                         Button { studio.go(.scene(film.id, s.id)) } label: {
                             VStack(alignment: .leading, spacing: 9) {
-                                SceneCard(scene: s, film: film, tells: true).frame(width: ws[i], height: 196)
+                                SceneCard(scene: s, film: film, tells: true).frame(width: ws[i], height: tall)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(s.name).font(.small).foregroundStyle(Color.ink).lineLimit(1)
                                     Text(price(s)).font(.tiny).monospacedDigit().foregroundStyle(Color.quiet)
@@ -105,7 +107,7 @@ struct PlanScreen: View {
                             }.frame(width: ws[i], alignment: .leading)
                         }.buttonStyle(Bare()).accessibilityLabel("Scene \(i + 1), \(s.name). \(s.picture == nil ? "Needs a picture." : "") \(price(s))").accessibilityIdentifier("scene-\(i + 1)")
                     }
-                    Button { addScene() } label: { VStack(alignment: .leading, spacing: 9) { RoundedRectangle(cornerRadius: 6).fill(Color.wash).frame(width: 74, height: 196).overlay { Icon("plus", 17, .light).foregroundStyle(Color.quiet) }; Text("Add").font(.small).foregroundStyle(Color.quiet) } }.buttonStyle(Bare()).accessibilityLabel("Add a scene")
+                    Button { addScene() } label: { VStack(alignment: .leading, spacing: 9) { RoundedRectangle(cornerRadius: 6).fill(Color.wash).frame(width: 74, height: tall).overlay { Icon("plus", 17, .light).foregroundStyle(Color.quiet) }; Text("Add").font(.small).foregroundStyle(Color.quiet) } }.buttonStyle(Bare()).accessibilityLabel("Add a scene")
                 }.padding(.horizontal, 20)
             }.scrollIndicators(.hidden).padding(.top, cardTop).onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x + $0.contentInsets.leading } action: { offset = $1 }
                 // The first scene that needs something is in view.
@@ -307,7 +309,7 @@ struct AnswerScreen: View {
                     Text("\(s.name), \(start + 1) of \(scenes.count)").font(.small).foregroundStyle(Color.quiet)
                 }.padding(.top, 18)
                 Headline(one: s.ask ?? "What do you want to say here?", size: .big).padding(.top, 6).id(s.id)
-                WriteBox(text: $text, hint: "Say it the way you’d tell a friend", lines: 3...9).focused($typing).padding(.top, 18).accessibilityIdentifier("answer")
+                WriteBox(text: $text, hint: "Say it the way you’d tell a friend", lines: (PlanScreen.small ? 2 : 3)...9).focused($typing).padding(.top, 18).accessibilityIdentifier("answer")
                 let n = Timing.voiceLength(of: Scene(name: "", words: text))
                 Aside(n > 0.5 ? "About \(Say.length(n)) when the voice reads it." : "One or two sentences are plenty. A voice reads them in the film.").padding(.top, 10).padding(.leading, 4)
             }.sides()
@@ -405,7 +407,7 @@ struct MakingScreen: View {
                 ForEach(Array(film.scenes.enumerated()), id: \.element.id) { i, s in
                     let step = making.steps[s.id] ?? .waiting
                     VStack(alignment: .leading, spacing: 0) {
-                        SceneCard(scene: s, film: film, most: 360, plus: false).frame(width: w, height: h).opacity(step == .done || step == .working ? 1 : 0.32).background(Color.paper, in: RoundedRectangle(cornerRadius: 6)).overlay { if s.picture == nil { Text(s.name).font(.tiny).foregroundStyle(Color.quiet).padding(8).multilineTextAlignment(.center) } }
+                        SceneCard(scene: s, film: film, most: 360, plus: false).frame(width: w, height: h).opacity(step == .done || step == .working ? 1 : 0.32).background(Color.paper, in: RoundedRectangle(cornerRadius: 6)).overlay { if s.picture == nil, !(s.hasWords && film.wordsOnly == true) { Text(s.name).font(.tiny).foregroundStyle(Color.quiet).padding(8).multilineTextAlignment(.center) } }
                         Dot(step == .done ? .done : step == .working ? .change : isBad(step) ? .change : .line, 6).padding(.top, 7).frame(maxWidth: .infinity)
                     }.frame(width: w).offset(x: mid(i).x - w / 2, y: mid(i).y).animation(still ? nil : .easeOut(duration: 0.3), value: step)
                         .accessibilityElement().accessibilityLabel("\(s.name), \(step == .done ? "done" : step == .working ? "being made" : isBad(step) ? "didn’t work" : "waiting")")

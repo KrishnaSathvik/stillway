@@ -40,10 +40,10 @@ struct SceneCard: View {
         if let p = scene.picture { Photo(picture: p, film: film.id, frame: scene.frame, look: scene.look ?? film.look, most: most, corner: corner, at: scene.clipStart) }
         else if scene.hasWords, film.wordsOnly == true || film.stage == .made {
             // The way it will look: its words in white on black.
-            RoundedRectangle(cornerRadius: corner).fill(Color(white: 0.09)).overlay { GeometryReader { g in if g.size.width > 44 { Text(scene.words).font(.system(size: g.size.height > 120 ? 13 : 8)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(g.size.height > 120 ? 8 : 4).padding(g.size.height > 120 ? 10 : 5).frame(width: g.size.width, height: g.size.height) } } }
+            RoundedRectangle(cornerRadius: corner).fill(Color(white: 0.09)).overlay { GeometryReader { g in if g.size.width > 44 { Text(scene.words).font(.custom("StillwayText-Regular", size: g.size.height > 120 ? 13 : 8)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(g.size.height > 120 ? 8 : 4).padding(g.size.height > 120 ? 10 : 5).frame(width: g.size.width, height: g.size.height) } } }
         }
         else if scene.wanted?.picture == true { Glow().clipShape(RoundedRectangle(cornerRadius: corner)) }
-        else { RoundedRectangle(cornerRadius: corner).fill(Color.paper).overlay(RoundedRectangle(cornerRadius: corner).strokeBorder(Color.line, lineWidth: 1)).overlay(alignment: .bottomLeading) { if tells, !scene.see.isEmpty { Text(scene.see).font(.tiny).foregroundStyle(Color.quiet).lineLimit(6).multilineTextAlignment(.leading).padding(10) } }.overlay(alignment: tells ? .topLeading : .center) { if plus { Icon("plus", 17, .light).foregroundStyle(Color.quiet).padding(tells ? 11 : 0) } } }
+        else { RoundedRectangle(cornerRadius: corner).fill(Color.paper).overlay(RoundedRectangle(cornerRadius: corner).strokeBorder(Color.line, lineWidth: 1)).overlay(alignment: .bottomLeading) { if tells, !scene.see.isEmpty { Text(scene.see).font(.tiny).foregroundStyle(Color.quiet).lineLimit(5).minimumScaleFactor(0.85).multilineTextAlignment(.leading).padding(10) } }.overlay(alignment: tells ? .topLeading : .center) { if plus { Icon("plus", 17, .light).foregroundStyle(Color.quiet).padding(tells ? 11 : 0) } } }
     }
 }
 
