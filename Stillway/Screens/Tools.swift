@@ -122,7 +122,7 @@ struct RecordScreen: View {
         } foot: {
             if !list.isEmpty { VStack(spacing: 2) {
                 RecordFoot(rec: rec, use: at + 1 < list.count ? "Use, next" : "Use, done") { use() }.disabled(saving)
-                if rec.state == .ready || rec.state == .denied { HStack { if at > 0 { Button("Scene before") { at -= 1 }.buttonStyle(Words(color: .quiet)) }; Spacer(); if at + 1 < list.count { Button("Skip") { at += 1 }.buttonStyle(Words(color: .quiet)) } } }
+                if rec.state == .ready || rec.state == .denied { HStack(spacing: 30) { if at > 0 { Button("Scene before") { at -= 1 }.buttonStyle(Words(color: .quiet)) }; if at + 1 < list.count { Button("Skip") { at += 1 }.buttonStyle(Words(color: .quiet)) } } }
             } }
         }
     }
@@ -321,7 +321,7 @@ struct VersionsScreen: View {
                     ForEach(steps.reversed()) { s in
                         HStack(spacing: 14) {
                             Dot(.line, 9)
-                            VStack(alignment: .leading, spacing: 2) { Text("Before “\(s.before.lowercasedFirst)”").font(.body2).lineLimit(2); Text("\(s.date.formatted(.relative(presentation: .named))), \(Say.length(Timing(s.film).length))").font(.small).foregroundStyle(Color.quiet) }
+                            VStack(alignment: .leading, spacing: 2) { Text("Before “\(s.before.lowercasedFirst.replacingOccurrences(of: "“", with: "‘").replacingOccurrences(of: "”", with: "’"))”").font(.body2).lineLimit(2); Text("\(s.date.formatted(.relative(presentation: .named))), \(Say.length(Timing(s.film).length))").font(.small).foregroundStyle(Color.quiet) }
                             Spacer(minLength: 4)
                             Menu { Button("Watch it") { watch = s.film }; Button("Go back to this") { studio.change(film.id, "Go back to an earlier version") { let id = $0.id; $0 = s.film; $0.id = id }; studio.note = .init(text: "You’re back at that version.", action: "Undo", film: film.id); studio.path.removeLast() }; Button("Keep it as its own film") { var f = s.film; f.title += ", earlier"; studio.flush(); if let c = try? studio.shelf.copy(f, title: f.title) { studio.add(c); studio.note = .init(text: "It’s in your films now.") } } } label: { Icon("ellipsis", 17).frame(width: 44, height: 44).foregroundStyle(Color.quiet) }.accessibilityLabel("What to do with this version")
                         }.padding(.vertical, 6).frame(minHeight: 60).hair()
@@ -339,7 +339,7 @@ struct CheckScreen: View {
         let all = Checker.look(film)
         Page("Check it over") {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: all.isEmpty ? "Looks good." : "\(Say.count(all.count, "thing")) to look at.", two: all.isEmpty ? "Nothing to fix." : "None of them stop you.", size: .big).padding(.top, 8).padding(.bottom, 14)
+                Headline(one: all.isEmpty ? "Looks good." : "\(Say.count(all.count, "thing")) to look at.", two: all.isEmpty ? "Nothing to fix." : all.count == 1 ? "It won’t stop you." : "None of them stop you.", size: .big).padding(.top, 8).padding(.bottom, 14)
                 ForEach(all) { f in
                     HStack(alignment: .top, spacing: 14) {
                         if let s = f.scene, let x = film[s] { SceneCard(scene: x, film: film, most: 260, plus: false).frame(width: 74, height: 56) } else { RoundedRectangle(cornerRadius: 6).fill(Color.wash).frame(width: 74, height: 56).overlay { Dot(.change, 8) } }

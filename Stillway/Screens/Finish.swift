@@ -29,7 +29,7 @@ struct SaveScreen: View {
                 if state == .saved { after.padding(.top, 14) } else if !saving { choose.padding(.top, 10) }
             }.sides()
         } foot: { foot }
-        .onAppear { shape = film.shape; if Demo.saved { state = .saved } }
+        .onAppear { shape = film.shape; if Demo.saved { state = .saved }; if Demo.denied { state = .denied } }
         .onDisappear { job?.cancel(); UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $share) { if let file { ShareSheet(items: [file]).presentationDetents([.medium, .large]) } }
         .fileMover(isPresented: $move, file: file) { if case .success = $0 { file = nil; place = "Files"; state = .saved } }
@@ -124,7 +124,7 @@ struct CutScreen: View {
         let c = cut, kept = Set(c.scenes.map(\.id)), strip = Strip(timing: Timing(film), width: width - 40)
         Page("Shorter version") {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: "\(Say.count(c.scenes.count, "scene")) of \(film.scenes.count).", two: "\(Say.length(Timing(c).length).capitalizedFirst), \(shape.name.lowercased()).", size: .big).padding(.top, 8)
+                Headline(one: "\(Say.count(c.scenes.count, "", "").trimmed) of \(film.scenes.count) scenes.", two: "\(Say.length(Timing(c).length).capitalizedFirst), \(shape.name.lowercased()).", size: .big).padding(.top, 8)
                 ZStack(alignment: .topLeading) {
                     ForEach(Array(film.scenes.enumerated()), id: \.element.id) { i, s in SceneCard(scene: s, film: film, most: 300, corner: 4, plus: false).frame(width: strip.frames[i].width, height: 62).opacity(kept.contains(s.id) ? 1 : 0.25).offset(x: strip.frames[i].minX) }
                     Rays(from: CGPoint(x: (width - 40) / 2, y: 136), to: c.scenes.compactMap { strip.frame($0.id) }.map { CGPoint(x: $0.midX, y: 74) }, up: true, grown: grown, spread: 60)

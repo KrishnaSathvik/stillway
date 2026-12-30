@@ -82,13 +82,15 @@ struct PicturesStart: View {
         Page(clips ? "From clips" : "From photos") {
             VStack(alignment: .leading, spacing: 0) {
                 Headline(one: clips ? "Pick your clips." : "Pick your photos.", two: clips ? "Stillway finds the best part of each." : "The order you tap is the order they play.", size: .big).padding(.top, 8)
-                Button { picking = true } label: { fan }.buttonStyle(Bare()).padding(.top, 34).accessibilityHidden(true)
-                Aside(clips ? "Long clips are cut to their liveliest moment. You can choose another part later, and nothing changes in your Photos." : "From 3 to about 60 works well. You only share the ones you pick. The rest of your library stays closed to Stillway.").padding(.top, 26)
-                Button("From Files instead") { files = true }.buttonStyle(Words(color: .quiet)).padding(.top, 4)
+                Aside(clips ? "Long clips are cut to their liveliest moment. You can choose another part later, and nothing changes in your Photos." : "From 3 to about 60 works well. You only share the ones you pick. The rest of your library stays closed to Stillway.").padding(.top, 14)
             }.sides()
         } foot: {
-            if let b = bringing { Button {} label: { HStack(spacing: 10) { ProgressView().tint(.quiet); Text("\(b.0) of \(b.1)") } }.buttonStyle(Lamp(wide: true)).disabled(true) }
-            else { Button(clips ? "Choose clips" : "Choose photos") { picking = true }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("choose") }
+            VStack(spacing: 0) {
+                Button { picking = true } label: { fan }.buttonStyle(Bare()).accessibilityHidden(true).disabled(bringing != nil)
+                if let b = bringing { Button {} label: { HStack(spacing: 10) { ProgressView().tint(.quiet); Text("\(b.0) of \(b.1)") } }.buttonStyle(Lamp(wide: true)).disabled(true) }
+                else { Button(clips ? "Choose clips" : "Choose photos") { picking = true }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("choose") }
+                Button("From Files instead") { files = true }.buttonStyle(Words(color: .quiet)).disabled(bringing != nil).padding(.top, 2)
+            }
         }
         .photosPicker(isPresented: $picking, selection: $items, maxSelectionCount: clips ? 30 : 100, selectionBehavior: .ordered, matching: clips ? .videos : .any(of: [.images, .videos]))
         .onChange(of: items) { if !$1.isEmpty { let l = $1; items = []; make(l.count) { f, step in await PhotosIn.bring(l, into: f, shelf: studio.shelf, each: step).got } } }
@@ -97,15 +99,15 @@ struct PicturesStart: View {
         }
         .alert("None of those could be read.", isPresented: $none) { Button("OK") {} } message: { Text("They may still be in iCloud. Open them in Photos first, then try again.") }
     }
-    /// Three empty frames under a small light: where the pictures will go.
+    /// Three empty frames above the lamp: where the pictures will go.
     var fan: some View {
         GeometryReader { g in
-            let w = g.size.width, xs = [w * 0.17, w * 0.5, w * 0.83]
+            let w = g.size.width, xs = [w * 0.15, w * 0.5, w * 0.85], hs: [CGFloat] = [140, 176, 140]
             ZStack(alignment: .topLeading) {
-                Rays(from: CGPoint(x: w / 2, y: 0), to: xs.map { CGPoint(x: $0, y: 62) }, spread: 20)
-                ForEach(0..<3, id: \.self) { i in RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line, lineWidth: 1).frame(width: w * 0.3, height: [128, 156, 128][i]).overlay { Icon(clips ? "play" : "plus", 18, .light).foregroundStyle(Color.quiet) }.offset(x: xs[i] - w * 0.15, y: 76) }
+                Rays(from: CGPoint(x: w / 2, y: 252), to: xs.map { CGPoint(x: $0, y: 188) }, up: true, spread: 70)
+                ForEach(0..<3, id: \.self) { i in RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line, lineWidth: 1).frame(width: w * 0.3, height: hs[i]).overlay { Icon(clips ? "play" : "plus", 18, .light).foregroundStyle(Color.quiet) }.offset(x: xs[i] - w * 0.15, y: 176 - hs[i]) }
             }
-        }.frame(height: 234)
+        }.frame(height: 252)
     }
     func make(_ n: Int, _ get: @escaping (Film.ID, @escaping @MainActor (Int) -> Void) async -> [PlanMaker.Brought]) {
         bringing = (0, n); let id = UUID()
@@ -135,11 +137,15 @@ struct VoiceStart: View {
                 RecordFace(rec: rec).padding(.top, 40)
                 if rec.state == .denied { Denied(what: "the microphone", why: "Without it Stillway can’t hear you. You can still open a recording you already have.").padding(.top, 20) }
                 if case .trouble(let t) = rec.state { Aside(t).padding(.top, 20) }
-                if rec.state == .ready { Button("Open a recording") { files = true }.buttonStyle(Words(color: .quiet)).padding(.top, 20).accessibilityIdentifier("open-recording") }
             }.sides()
         } foot: {
             if let working { Button {} label: { HStack(spacing: 10) { ProgressView().tint(.quiet); Text(working) } }.buttonStyle(Lamp(wide: true)).disabled(true) }
-            else { RecordFoot(rec: rec, use: "Use this") { if let u = rec.url { build(u) } } }
+            else {
+                VStack(spacing: 2) {
+                    RecordFoot(rec: rec, use: "Use this") { if let u = rec.url { build(u) } }
+                    if rec.state == .ready || rec.state == .denied { Button("Open a recording") { files = true }.buttonStyle(Words(color: .quiet)).accessibilityIdentifier("open-recording") }
+                }
+            }
         }
         .fileImporter(isPresented: $files, allowedContentTypes: [.audio, .movie]) { r in if case .success(let u) = r { Task { if let c = await Sounds.audio(from: u) { build(c) } else { trouble = "That file has no sound Stillway can read." } } } }
         .alert(trouble ?? "", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} }

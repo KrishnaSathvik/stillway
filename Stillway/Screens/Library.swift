@@ -175,7 +175,7 @@ struct SearchScreen: View {
                                 Group { if let s = h.scene { SceneCard(scene: s, film: h.film, most: 300, corner: 5, plus: false) } else { Cover(film: h.film, corner: 5) } }.frame(width: 84, height: 56)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(h.scene?.name ?? h.film.title).font(.strong).foregroundStyle(Color.ink).lineLimit(1)
-                                    Text(marked(h.line)).font(.small).foregroundStyle(Color.quiet).lineLimit(2).multilineTextAlignment(.leading)
+                                    Text(marked(around(h.line))).font(.small).foregroundStyle(Color.quiet).lineLimit(2).multilineTextAlignment(.leading)
                                     if h.scene != nil { Text(h.film.title).font(.tiny).foregroundStyle(Color.quiet).padding(.top, 1) }
                                 }
                                 Spacer(minLength: 0)
@@ -185,6 +185,12 @@ struct SearchScreen: View {
                 }
             }.sides().padding(.bottom, 30)
         }.scrollDismissesKeyboard(.immediately).background(Color.paper).onAppear { if text.isEmpty { text = Demo.searched } }
+    }
+    /// A long line starts a little before the word you looked for.
+    func around(_ s: String) -> String {
+        guard let r = text.split(whereSeparator: \.isWhitespace).compactMap({ s.range(of: String($0), options: [.caseInsensitive, .diacriticInsensitive]) }).first, s.distance(from: s.startIndex, to: r.lowerBound) > 46 else { return s }
+        let from = s.index(r.lowerBound, offsetBy: -26), space = s[from...].firstIndex(of: " ") ?? from
+        return "…" + s[s.index(after: space)...]
     }
     /// The word you looked for, in ink.
     func marked(_ s: String) -> AttributedString {
@@ -234,7 +240,7 @@ struct CardPhoto: View {
     @Environment(Studio.self) private var studio
     let name: String?, kind: CardKind, id: UUID; var corner: CGFloat = 6
     @State private var image: UIImage?
-    var scene: (Film, Scene)? { for f in studio.live { if let s = f.scenes.first(where: { $0.picture != nil && (kind == .person ? $0.people.contains(id) : $0.place == id) }) { return (f, s) } }; return nil }
+    var scene: (Film, Scene)? { for f in studio.live { let all = f.scenes.filter { $0.picture != nil && (kind == .person ? $0.people.contains(id) : $0.place == id) }; if !all.isEmpty { return (f, all[kind == .person ? 0 : all.count / 2]) } }; return nil }
     var body: some View {
         if let name { GeometryReader { g in if let image { Image(uiImage: image).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped() } else { Color.wash } }.clipShape(RoundedRectangle(cornerRadius: corner)).task(id: name) { let u = studio.shelf.root.appendingPathComponent("Cards/\(name)"); image = await Task.detached { Images.load(u, most: 900).map { UIImage(cgImage: $0) } }.value }.accessibilityHidden(true) }
         else if let (f, s) = scene { Photo(picture: s.picture, film: f.id, look: s.look ?? f.look, most: 500, corner: corner) }
@@ -260,7 +266,7 @@ struct CardScreen: View {
         if let name {
             Page(name) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Headline(one: name + ".", two: about.isEmpty ? Self.where(kind, id, studio) + "." : about, size: .big).padding(.top, 8)
+                    Headline(one: name + ".", two: about.isEmpty ? Self.where(kind, id, studio) + "." : about.last.map { ".!?…".contains($0) } == true ? about : about + ".", size: .big).padding(.top, 8)
                     ScrollView(.horizontal) {
                         HStack(spacing: 8) {
                             ForEach(photos, id: \.self) { p in CardPhoto(name: p, kind: kind, id: id).frame(width: kind == .person ? 118 : 200, height: 150).contextMenu { Button("Take this photo out", role: .destructive) { remove(p) } }.accessibilityHidden(false).accessibilityLabel("Photo of \(name)") }

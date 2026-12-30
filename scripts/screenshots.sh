@@ -6,6 +6,7 @@ app="$1"; out="$2"; sim="$3"; id=com.krishnasathvik.stillway; here=$(cd "$(dirna
 only=$(sed -nE 's/.*\[only ([^]]+)\].*/\1/p' <<< "${MESSAGE:-}" | head -1 || true)
 mkdir -p "$out"
 xcrun simctl bootstatus "$sim" -b > /dev/null
+xcrun simctl spawn "$sim" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || true # no keyboard lesson in the way
 plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$app/Info.plist" # only in this copy, for the stand-in
 xcrun simctl install "$sim" "$app"
 xcrun simctl status_bar "$sim" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName "" || true

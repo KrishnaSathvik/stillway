@@ -89,7 +89,7 @@ import SwiftUI
             let from = URL(fileURLWithPath: folder).appendingPathComponent(pic + ".jpg"), to = studio.shelf.file(pic + ".jpg", in: f.id)
             try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true); try? FileManager.default.copyItem(at: from, to: to)
             let size = UIImage(contentsOfFile: to.path)?.size ?? CGSize(width: 3, height: 2)
-            let spots = [Point(0.35, 0.5), Point(0.6, 0.45), Point(0.5, 0.6), Point(0.7, 0.5)]
+            let spots = pic == "amma" ? Array(repeating: Point(0.6, 0.42), count: 4) : [Point(0.35, 0.5), Point(0.6, 0.45), Point(0.5, 0.6), Point(0.7, 0.5)]
             for i in f.scenes.indices where made || i < 2 { var p = Picture(kind: .photo, file: pic + ".jpg", ratio: size.width / max(1, size.height)); p.focus = spots[i % 4]; f.scenes[i].use(p); f.scenes[i].frame.zoom = i == f.scenes.count * 2 / 3 ? 1 : [1.0, 1.6, 2.1, 1.3][i % 4] }
             f.changed = Date().addingTimeInterval(-86400 * days); also(&f); studio.put(f); try? studio.shelf.save(f)
         }
