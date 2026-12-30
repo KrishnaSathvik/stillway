@@ -12,11 +12,11 @@ struct Home: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: "Make a short film.", two: "Start with photos or an idea.").padding(.top, 14)
+                Headline(one: "Make a short film.", two: "With photos or an idea.").padding(.top, 14)
                 starts.padding(.top, 20)
                 stack
                 if !studio.live.isEmpty { Row("Your films", "\(studio.live.count)") { studio.go(.films) }.accessibilityIdentifier("all-films") }
-                Row("More ways to start", "Script, voice, videos") { ways = true }.accessibilityIdentifier("more-ways")
+                Row("More ways to start", "Text, voice, videos") { ways = true }.accessibilityIdentifier("more-ways")
             }.sides().padding(.bottom, 16)
         }.scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -48,10 +48,11 @@ struct Home: View {
                     let y = tops[i + 1], ww = 2 * slope * y, front = i == n - 1, h = front ? tall : (tops[i + 2] - y) + 18
                     Button { studio.open(f) } label: {
                         VStack(alignment: .leading, spacing: 0) {
-                            Cover(film: f).frame(width: ww, height: h)
+                            Cover(film: f, named: false).frame(width: ww, height: h)
                                 .overlay(alignment: .top) { if !front { LinearGradient(colors: [.black.opacity(0.62), .black.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom).frame(height: 66).clipShape(RoundedRectangle(cornerRadius: 6)).allowsHitTesting(false) } }
                                 .overlay(alignment: .topLeading) { if !front { Text(f.title).font(.smallStrong).foregroundStyle(.white).lineLimit(1).shadow(color: .black.opacity(0.55), radius: 5).padding(.horizontal, 12).padding(.top, 22) } }
                                 .overlay(alignment: .bottomLeading) { if front, f.stage == .made { Image(systemName: "play.fill").font(.system(size: 14)).foregroundStyle(Color(white: 0.06)).offset(x: 1).frame(width: 40, height: 40).background(.white, in: Circle()).padding(12) } }
+                                .overlay(alignment: .bottomLeading) { if front, f.stage == .plan { HStack(spacing: 7) { Text("Go on"); Icon("arrow.right", 13, .medium) }.font(.strong).foregroundStyle(Color(white: 0.06)).padding(.horizontal, 17).frame(height: 40).background(.white, in: Capsule()).padding(12) } }
                             if front { Caption(film: f).frame(width: ww, alignment: .leading).padding(.top, 10) }
                         }
                     }.buttonStyle(Bare()).offset(x: w * at * (1 - y / last), y: y).accessibilityLabel("\(f.title). \(Caption.state(f))").accessibilityIdentifier(front ? "film-newest" : "film-older")
@@ -89,7 +90,7 @@ struct IdeaStart: View {
         Page("From an idea") {
             VStack(alignment: .leading, spacing: 0) {
                 Steps(all: [.story, .photos, .film], now: .story)
-                Headline(one: "What’s your film about?", two: "One sentence is enough to start.", size: .big).padding(.top, 18)
+                Headline(one: "What’s your film about?", two: "Start with one sentence.", size: .big).padding(.top, 18)
                 WriteBox(text: $text, hint: "My grandfather’s radio shop", lines: 2...6).focused($typing).padding(.top, 16).accessibilityLabel("What’s your film about?").accessibilityIdentifier("idea")
                 Section2("Or take one of these and change it").padding(.top, -8)
                 ForEach(Starters.all) { s in
@@ -115,7 +116,7 @@ struct IdeaStart: View {
 
 /// A film's own picture: the moment someone picked, or its strongest scene.
 struct Cover: View {
-    let film: Film; var corner: CGFloat = 6
+    let film: Film; var corner: CGFloat = 6, named = true
     var best: Scene? {
         if let t = film.coverAt, let s = Timing(film).slot(at: t) { return film[s.id] }
         let with = film.scenes.filter { $0.picture != nil }
@@ -123,7 +124,7 @@ struct Cover: View {
     }
     var body: some View {
         if let s = best { Photo(picture: s.picture, film: film.id, frame: s.frame, look: s.look ?? film.look, most: 1100, corner: corner, at: s.clipStart) }
-        else { Glow().overlay(alignment: .topLeading) { Text(film.title).font(.lead).foregroundStyle(.white).padding(14).multilineTextAlignment(.leading) }.clipShape(RoundedRectangle(cornerRadius: corner)) }
+        else { Glow().overlay(alignment: .topLeading) { if named { Text(film.title).font(.lead).foregroundStyle(.white).padding(14).multilineTextAlignment(.leading) } }.clipShape(RoundedRectangle(cornerRadius: corner)) }
     }
 }
 struct Caption: View {

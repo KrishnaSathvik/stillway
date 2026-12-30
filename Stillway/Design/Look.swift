@@ -136,8 +136,11 @@ struct Page<Content: View, Trail: View, Foot: View>: View {
         self.title = title; self.back = back; self.content = content(); self.trail = trail(); self.foot = foot()
     }
     var body: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 0) { content }.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 28) }
-            .scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
+        ScrollViewReader { r in
+            ScrollView { VStack(alignment: .leading, spacing: 0) { content }.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 28) }
+                .scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
+                .environment(\.reveal) { id in withAnimation(.smooth(duration: 0.35)) { r.scrollTo(id, anchor: .bottom) } }
+        }
             .safeAreaInset(edge: .top, spacing: 0) { Top(title: title, back: back ?? { dismiss() }) { trail } }
             .safeAreaInset(edge: .bottom, spacing: 0) { if Foot.self != EmptyView.self { foot.sides().padding(.top, 10).padding(.bottom, 10).frame(maxWidth: .infinity).background { VStack(spacing: 0) { LinearGradient(colors: [.paper.opacity(0), .paper], startPoint: .top, endPoint: .bottom).frame(height: 26); Color.paper }.padding(.top, -26).ignoresSafeArea(edges: .bottom) } } }
             .background(Color.paper).toolbar(.hidden, for: .navigationBar)
@@ -205,9 +208,12 @@ struct Way: View {
         }.buttonStyle(Bare())
     }
 }
+extension EnvironmentValues { @Entry var reveal: @MainActor (String) -> Void = { _ in } }
 /// A row that opens what fewer people need, right where it is.
 struct More<Content: View>: View {
-    let title: String, detail: String; @Binding var open: Bool; @ViewBuilder var content: Content
+    @Environment(\.reveal) private var reveal
+    let title: String, detail: String; @Binding var open: Bool; let content: Content
+    init(title: String, detail: String, open: Binding<Bool>, @ViewBuilder content: () -> Content) { self.title = title; self.detail = detail; _open = open; self.content = content() }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button { withAnimation(.smooth(duration: 0.28)) { open.toggle() } } label: {
@@ -217,8 +223,8 @@ struct More<Content: View>: View {
                     Icon("chevron.down", 12, .medium).foregroundStyle(Color.faint).rotationEffect(.degrees(open ? 180 : 0))
                 }.frame(minHeight: 56).hair().contentShape(Rectangle())
             }.buttonStyle(Bare()).accessibilityValue(open ? "Open" : detail).accessibilityIdentifier("more-choices")
-            if open { content.padding(.leading, 16).transition(.opacity) }
-        }
+            if open { VStack(alignment: .leading, spacing: 0) { content }.padding(.leading, 16).transition(.opacity) }
+        }.id("more").onChange(of: open) { if $1 { Task { try? await Task.sleep(for: .seconds(0.3)); reveal("more") } } }
     }
 }
 extension View {

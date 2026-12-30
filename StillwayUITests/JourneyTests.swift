@@ -26,15 +26,18 @@ final class JourneyTests: XCTestCase {
     /// On the first screenful, without scrolling: what a new person must see at once.
     func inView(_ ids: String..., file: StaticString = #filePath, line: UInt = #line) { let f = app.frame; for i in ids { let e = it(i, file: file, line: line); XCTAssertTrue(e.isHittable && e.frame.maxY <= f.maxY + 1 && e.frame.minX >= -1 && e.frame.maxX <= f.maxX + 1, "\(i) isn’t in view: \(e.frame) of \(f)", file: file, line: line) } }
     func write(_ id: String, _ t: String) { let e = it(id); if !(e.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { e.tap() }; e.typeText(t) }
-    /// The phone's own picker. It belongs to the system, so it's asked for gently.
+    /// The phone's own picker. It belongs to the system and doesn't always tell what's in it, so its pictures are tapped where they are.
     func pick(_ many: Int, _ picture: String? = nil) {
-        let all = app.scrollViews.images.matching(NSPredicate(format: "label CONTAINS 'Photo' OR label CONTAINS 'Screenshot'")), other = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo,'"))
-        _ = other.firstMatch.waitForExistence(timeout: 25) || all.firstMatch.waitForExistence(timeout: 5)
-        Thread.sleep(forTimeInterval: 1.5)
-        let l = (other.count >= many ? other : all).allElementsBoundByIndex.filter(\.isHittable); XCTAssertGreaterThanOrEqual(l.count, many, "the picker shows \(l.count) photos")
-        for e in l.suffix(many) { e.tap() }
+        let grid = app.images.matching(identifier: "PXGGridLayout-Info"), full = app.frame
+        _ = grid.firstMatch.waitForExistence(timeout: 20); Thread.sleep(forTimeInterval: 2.5)
+        let bottom = full.maxY - 130, seen = grid.allElementsBoundByIndex.map(\.frame).filter { $0.midY > 170 && $0.midY < bottom && $0.width > 40 }
+        print("PICKER", grid.count, seen.count, app.buttons.allElementsBoundByIndex.suffix(8).map(\.label))
+        let c = full.width / 3
+        let spots = seen.count >= many ? seen.suffix(many).map { CGPoint(x: $0.midX, y: $0.midY) } : (0..<many).map { CGPoint(x: c * (CGFloat($0 % 3) + 0.5), y: bottom - c * (0.6 + CGFloat($0 / 3))) }
+        for p in spots { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y)).tap(); Thread.sleep(forTimeInterval: 0.4) }
         if let picture { snap(picture) }
-        let add = app.buttons.matching(NSPredicate(format: "label IN {'Add', 'Done'} OR label BEGINSWITH 'Add'")); XCTAssertTrue(add.firstMatch.waitForExistence(timeout: 5)); (add.allElementsBoundByIndex.last { $0.isHittable && $0.isEnabled } ?? add.firstMatch).tap()
+        let add = app.buttons.matching(NSPredicate(format: "label IN {'Add', 'Done', 'Select'} OR label BEGINSWITH 'Add ('")).allElementsBoundByIndex.last { $0.isEnabled && $0.frame.minY < 260 && $0.frame.midX > full.midX }
+        if let add { add.tap() } else { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: full.maxX - 40, dy: 144 - (full.height < 700 ? 36 : 0))).tap() }
     }
     func answer(_ yes: Bool) {
         let b = phone.buttons.matching(yes ? NSPredicate(format: "label IN {'Allow', 'OK', 'Add Photos Only', 'Allow Add Photos Only', 'Allow Full Access'}") : NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch

@@ -13,6 +13,7 @@ struct PlanScreen: View {
     @State private var missed: Int?
     @State private var offset: CGFloat = 0
     @State private var width: CGFloat = 393
+    @State private var lampWidth: CGFloat = 150
     @State private var lit: CGFloat = 0
     @State private var sheet: Ask?
     @State private var open = false
@@ -89,9 +90,9 @@ struct PlanScreen: View {
         for w in ws { xs.append(x + w / 2); x += w + gap }
         let to = zip(film.scenes, xs).filter { targets.contains($0.0.id) }.map { CGPoint(x: $0.1 - offset, y: cardTop - 13) }.filter { $0.x > -260 && $0.x < width + 260 }
         return ZStack(alignment: .top) {
-            Rays(from: CGPoint(x: width / 2, y: 52), to: to, grown: lit, spread: 90).frame(height: cardTop)
-            lamp
-            ScrollView(.horizontal) {
+            Rays(from: CGPoint(x: width / 2, y: 52), to: to, grown: lit, spread: min(90, lampWidth - 66)).frame(height: cardTop)
+            lamp.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lampWidth = max(80, $0) }
+            ScrollViewReader { reader in ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: gap) {
                     ForEach(Array(film.scenes.enumerated()), id: \.element.id) { i, s in
                         Button { studio.go(.scene(film.id, s.id)) } label: {
@@ -107,7 +108,14 @@ struct PlanScreen: View {
                     Button { addScene() } label: { VStack(alignment: .leading, spacing: 9) { RoundedRectangle(cornerRadius: 6).fill(Color.wash).frame(width: 74, height: 196).overlay { Icon("plus", 17, .light).foregroundStyle(Color.quiet) }; Text("Add").font(.small).foregroundStyle(Color.quiet) } }.buttonStyle(Bare()).accessibilityLabel("Add a scene")
                 }.padding(.horizontal, 20)
             }.scrollIndicators(.hidden).padding(.top, cardTop).onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x + $0.contentInsets.leading } action: { offset = $1 }
+                // The first scene that needs something is in view.
+                .onAppear { show(reader, 0.25) }.onChange(of: step) { show(reader, 0) }
+            }
         }
+    }
+    func show(_ r: ScrollViewProxy, _ wait: Double) {
+        guard let first = film.scenes.firstIndex(where: { targets.contains($0.id) }) else { return }
+        Task { try? await Task.sleep(for: .seconds(wait)); withAnimation(still || wait > 0 ? nil : .smooth(duration: 0.4)) { r.scrollTo(film.scenes[max(0, first - 1)].id, anchor: first < 2 ? .trailing : .leading) } }
     }
     func price(_ s: Scene) -> String {
         if step == .photos, empty.contains(where: { $0.id == s.id }) { return "Needs a photo" }
@@ -117,7 +125,7 @@ struct PlanScreen: View {
 
     @ViewBuilder var lamp: some View {
         if let b = bringing { Button {} label: { HStack(spacing: 10) { ProgressView().tint(.quiet); Text("\(b.0) of \(b.1) photos") } }.buttonStyle(Lamp()).disabled(true) }
-        else if step == .story { Button(unsaid.isEmpty ? "Read the story" : film.hasWords ? "Go on" : "Tell the story") { tell() }.buttonStyle(Lamp()).accessibilityIdentifier("tell") }
+        else if step == .story { Button(unsaid.isEmpty ? "Read the story" : film.hasWords ? "Next question" : "Tell the story") { tell() }.buttonStyle(Lamp()).accessibilityIdentifier("tell") }
         else if step == .photos { Button("Add \(Say.number(empty.count, "photo"))") { picking = true }.buttonStyle(Lamp()).accessibilityIdentifier("add-photos") }
         else { Button(quote.isFree ? "Make the film" : "Make the film for \(Say.money(quote.total))") { make() }.buttonStyle(Lamp()).accessibilityIdentifier("make") }
     }
@@ -308,7 +316,10 @@ struct AnswerScreen: View {
         } foot: {
             HStack(spacing: 10) {
                 if start > 0 { Button { move(-1) } label: { Icon("arrow.left", 17) }.buttonStyle(Soft()).accessibilityLabel("Question before") }
-                Button(start + 1 < scenes.count ? (text.trimmed.isEmpty ? "Skip this one" : "Next") : "Done") { move(1) }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("next")
+                // Black once there's an answer. Skipping is possible, not suggested.
+                let label = start + 1 < scenes.count ? (text.trimmed.isEmpty ? "Skip this one" : "Next") : "Done"
+                if text.trimmed.isEmpty, start + 1 < scenes.count { Button(label) { move(1) }.buttonStyle(Ring(wide: true)).accessibilityIdentifier("next") }
+                else { Button(label) { move(1) }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("next") }
             }
         }.onAppear { text = s.words; if !Demo.still { typing = true } }
     }

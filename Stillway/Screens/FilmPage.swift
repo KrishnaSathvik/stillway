@@ -237,7 +237,7 @@ struct FilmScreen: View {
     func tag(_ t: String) -> some View { Button(t) { text = t }.buttonStyle(Tag()).accessibilityIdentifier("try-\(t)") }
     /// Examples that do something to this very film.
     var ideas: [String] { Asker.examples(for: film) }
-    struct Tag: ButtonStyle { func makeBody(configuration c: Configuration) -> some View { c.label.font(.small).foregroundStyle(Color.ink).padding(.horizontal, 14).frame(minHeight: 38).overlay(Capsule().strokeBorder(Color.line, lineWidth: 1)).contentShape(Capsule()).opacity(c.isPressed ? 0.5 : 1) } }
+    struct Tag: ButtonStyle { func makeBody(configuration c: Configuration) -> some View { c.label.font(.small).foregroundStyle(Color.ink).padding(.horizontal, 12).frame(minHeight: 38).overlay(Capsule().strokeBorder(Color.line, lineWidth: 1)).contentShape(Capsule()).opacity(c.isPressed ? 0.5 : 1) } }
 
     var hasLamp: Bool {
         if busy || thinking { return true }
