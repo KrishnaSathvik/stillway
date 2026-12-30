@@ -242,7 +242,7 @@ struct CopyVoiceScreen: View {
                 } else {
                     Headline(one: "Read this aloud.", two: "About half a minute is enough.", size: .big).padding(.top, 8)
                     Text(read).font(.lead).lineSpacing(6).padding(.top, 18).fixedSize(horizontal: false, vertical: true)
-                    RecordFace(rec: rec).padding(.top, 20)
+                    if rec.state != .denied { RecordFace(rec: rec).padding(.top, 20) }
                     if rec.state == .denied { Denied(what: "the microphone", why: "Without it Stillway can’t record you.").padding(.top, 14) }
                     if rec.state == .done, rec.length < 20 { Aside("That’s a little short. Read at least half of it.").padding(.top, 14) }
                     if let trouble { Text(trouble).font(.small).padding(.top, 14) }
