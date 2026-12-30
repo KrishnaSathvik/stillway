@@ -89,6 +89,8 @@ extension Film {
     public mutating func say(_ words: String, in id: Scene.ID) {
         guard let i = index(id), scenes[i].words != words else { return }
         if narrator.kind == .silent, !hasWords, !words.trimmed.isEmpty { narrator.kind = .phone(id: nil) }
+        // A film without a name is called after the first thing said in it.
+        if title == "New film", !words.trimmed.isEmpty { title = PlanMaker.name(from: words, most: 5) }
         scenes[i].words = words
         if scenes[i].spoken?.made != "own" || words.isEmpty { scenes[i].spoken = nil }
     }

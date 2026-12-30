@@ -22,7 +22,7 @@ final class Stage: @unchecked Sendable {
     init(film: Film, size: CGSize, files: Files) {
         self.film = film; self.size = size; self.files = files
         timing = Timing(film); slots = timing.slots; scenes = film.scenes
-        captions = film.captions.on && film.narrator.kind != .silent ? CaptionMaker.lines(for: film, letters: film.shape == .tall ? 24 : film.shape == .wide ? 40 : 28) : []
+        captions = film.captions.on && film.narrator.kind != .silent ? CaptionMaker.lines(for: film, letters: film.shape == .tall ? 24 : film.shape == .wide ? 34 : 28) : []
     }
 
     var frame: CGRect { CGRect(origin: .zero, size: size) }
@@ -184,7 +184,7 @@ final class Stage: @unchecked Sendable {
             if let o = g.outputImage?.cropped(to: frame) { under = over(alpha(o, a), under) }
         }
         let lit = c.style == .words ? line.words.lastIndex { $0.at <= t + 0.02 } ?? 0 : nil
-        return over(text("p\(c.style)\(c.place)\(c.size)\(lit ?? -1)\(line.start)" + line.text, line.text, size: big, weight: .medium, width: film.shape == .tall ? 0.82 : 0.78, place: c.place, box: c.style == .box, lit: lit), under)
+        return over(text("p\(c.style)\(c.place)\(c.size)\(lit ?? -1)\(line.start)" + line.text, line.text, size: big, weight: .medium, width: film.shape == .tall ? 0.82 : 0.7, place: c.place, box: c.style == .box, lit: lit), under)
     }
 
     private func text(_ key: String, _ t: String, second: String = "", size points: Double, weight: Lettering.Weight, width: Double, place: ScreenText.Place, box: Bool = false, lit: Int? = nil) -> CIImage {

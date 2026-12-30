@@ -127,6 +127,13 @@ import Testing
 
 /// The way from nothing to a film: one thing at a time, and never a silent film by accident.
 @Suite struct WayTests {
+    @Test func aFilmFromPhotosIsNamedAfterItsFirstWords() {
+        var f = PlanMaker.film(pictures: [.init(picture: Picture(kind: .photo, file: "a.jpg", source: .own, ratio: 1.5), label: nil)], wish: .init(shape: .wide), origin: .photos)
+        #expect(f.title == "New film")
+        f.say("We were four friends and one old camera.", in: f.scenes[0].id); #expect(f.title == "We were four friends")
+        f.say("Something else.", in: f.scenes[0].id); #expect(f.title == "We were four friends")
+    }
+
     func photo(_ r: Double = 1.5) -> PlanMaker.Brought { .init(picture: Picture(kind: .photo, file: "a.jpg", ratio: r)) }
     @Test func anIdeaGoesStoryPhotosFilm() {
         var f = PlanMaker.film(idea: "A film about my grandfather’s radio shop")
