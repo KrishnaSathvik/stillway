@@ -98,9 +98,9 @@ import UIKit
 
     @Test func musicStepsBackForTheVoice() async throws {
         var f = try example(); f.scenes = [f.scenes[8]]; f.opening = nil; f.closing = nil; f.scenes[0].length = 24; f.scenes[0].sound = nil; f.captions.on = false; f.narrator.kind = .own
-        let t = Timing(f), end = t.slots[0].voiceStart + (f.scenes[0].spoken?.length ?? 0)
+        let t = Timing(f), end = t.slots[0].voiceAt + (f.scenes[0].spoken?.length ?? 0)
         f.scenes[0].spoken?.file = "nothing.m4a" // the voice itself is missing, so only the music is heard
-        let u = try await save(f), under = try await loud(u, t.slots[0].voiceStart + 2, end - 1.5), after = try await loud(u, end + 4, end + 7)
+        let u = try await save(f), under = try await loud(u, t.slots[0].voiceAt + 2, end - 1.5), after = try await loud(u, end + 4, end + 7)
         #expect(after > under * 1.6, "under the voice \(under), after it \(after)")
     }
 
