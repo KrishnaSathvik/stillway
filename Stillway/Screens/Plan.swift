@@ -40,12 +40,12 @@ struct PlanScreen: View {
             switch w {
             case .story: StorySheet(film: film)
             case .shape: ShapeSheet(shape: Binding(get: { film.shape }, set: { v in studio.change(film.id, "Change the shape") { $0.shape = v } }))
-            case .pictures: PicturesSheet(film: film)
+            case .pictures: PicturesSheet(film: film) { words() }
             case .send: SendSheet(film: film, quote: quote) { studio.go(.making(film.id)) }
             }
         }
         .alert(missed == 1 ? "One photo couldn’t be read." : "\(missed ?? 0) photos couldn’t be read.", isPresented: Binding(get: { missed != nil }, set: { if !$0 { missed = nil } })) { Button("OK") {} } message: { Text("They may still be in iCloud. Open them in Photos first, then add them again.") }
-        .onAppear { withAnimation(still ? nil : .smooth(duration: 0.8).delay(0.15)) { lit = 1 } }
+        .onAppear { if let d = Demo.sheet { sheet = ["story": .story, "shape": .shape, "pictures": .pictures, "send": .send][d] }; withAnimation(still ? nil : .smooth(duration: 0.8).delay(0.15)) { lit = 1 } }
     }
 
     // MARK: The lamp and its rays
@@ -110,18 +110,13 @@ struct PlanScreen: View {
     var unanswered: Int { film.scenes.filter { !$0.hasWords && $0.ask != nil }.count }
     var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !empty.isEmpty {
-                HStack(spacing: 6) {
-                    Button("Make it with words only") { words() }.buttonStyle(Words(color: .quiet)).accessibilityIdentifier("words-only")
-                    if studio.painter == nil { Spacer(); Button("No photos?") { sheet = .pictures }.buttonStyle(Words(color: .quiet)).accessibilityIdentifier("no-photos") }
-                }.padding(.bottom, 6)
-            }
+            if !empty.isEmpty { Row("No photos?", empty.count == film.scenes.count ? "Other ways to do it" : "Other ways to fill them") { sheet = .pictures }.accessibilityIdentifier("no-photos") }
             if unanswered > 0, !film.keepsWords { Row("Tell it in your own words", unanswered == film.scenes.count ? Say.number(unanswered, "short question") : "\(unanswered) left") { studio.go(.answer(film.id, film.scenes.firstIndex { !$0.hasWords && $0.ask != nil } ?? 0)) } }
-            else { Row("Words", film.scenes.contains(where: \.hasWords) ? "In \(film.scenes.filter(\.hasWords).count) of \(film.scenes.count) scenes" : "None") { studio.go(.words(film.id)) } }
+            else { Row("Words", film.scenes.contains(where: \.hasWords) ? "Read or change them" : "Write some") { studio.go(.words(film.id)) } }
             Row("Voice", VoiceScreen.name(film)) { studio.go(.narrator(film.id)) }
             Row("Music", MusicScreen.name(film)) { studio.go(.music(film.id)) }
             Row("Shape", film.shape.name) { sheet = .shape }
-            if studio.painter != nil { Row("Made pictures", film.style ?? "Like a photo") { sheet = .pictures }.accessibilityIdentifier("made-pictures") }
+            if studio.painter != nil, empty.isEmpty { Row("Made pictures", film.style ?? "Like a photo") { sheet = .pictures }.accessibilityIdentifier("made-pictures") }
             if let l = film.limit, studio.painter != nil { Row("Spend at most", Say.money(l), act: nil) }
             if !quote.isFree { VStack(alignment: .leading, spacing: 6) { ForEach(Good.allCases.filter { quote.sum($0) > 0 }, id: \.self) { g in HStack { Text(g.name + (quote.lines.filter { $0.good == g }.count > 1 && g != .voice ? "s" : "")); Spacer(); Text(Say.money(quote.sum(g))).monospacedDigit() } } }.font(.small).foregroundStyle(Color.quiet).padding(.top, 16) }
         }
@@ -149,30 +144,38 @@ struct PicturesSheet: View {
     @Environment(Studio.self) private var studio
     @Environment(\.dismiss) private var dismiss
     let film: Film
+    let words: () -> Void
     var body: some View {
+        let missing = film.scenes.filter { $0.picture == nil }, wanted = film.scenes.filter { $0.wanted?.picture == true }
         if let p = studio.painter {
-            let missing = film.scenes.filter { $0.picture == nil }, wanted = film.scenes.filter { $0.wanted?.picture == true }
-            Sheet("Made pictures", "\(p.name) makes them. You pay \(p.name) directly.") {
+            Sheet(missing.isEmpty ? "Made pictures" : "No photos for this?", "\(p.name) can make them. You pay \(p.name) directly.") {
                 if !missing.isEmpty {
-                    Row(wanted.isEmpty ? "Make the \(Say.number(missing.count, "missing picture"))" : "Don’t make them", wanted.isEmpty ? "about \(Say.money(Double(missing.count) * (studio.book.price(.picture, from: p) ?? 0)))" : nil, go: false) {
+                    way(wanted.isEmpty ? "Have \(missing.count == 1 ? "it" : "all \(missing.count)") made" : "Don’t have them made", wanted.isEmpty ? "About \(Say.money(Double(missing.count) * (studio.book.price(.picture, from: p) ?? 0))). You see the exact price before you say yes." : "Go back to your own pictures.", "sparkle") {
                         studio.change(film.id, wanted.isEmpty ? "Make the missing pictures" : "Use my own pictures") { f in for i in f.scenes.indices where f.scenes[i].picture == nil { f.scenes[i].wanted = wanted.isEmpty ? Wanted(from: p) : nil } }; dismiss()
                     }.accessibilityIdentifier("make-missing")
+                    useWords
                 }
-                Section2("How they look")
+                Section2("How made pictures look")
                 ForEach(Describer.styles, id: \.name) { s in Pick(s.name, on: (film.style ?? "Like a photo") == s.name) { studio.change(film.id, "Change how made pictures look") { $0.style = s.name == "Like a photo" ? nil : s.name } } }
             }
         } else {
             Sheet("No photos for this?", "There are three ways on.") {
-                VStack(alignment: .leading, spacing: 18) {
-                    way("Take new ones", "Each scene says what to photograph. Open one to see.")
-                    way("Use words", "Scenes without a picture show their words on black. It works well for a message or a poem.")
-                    way("Have them made", "A service like fal.ai or OpenAI can make pictures. It needs an account there and costs about 4 cents a picture.")
-                }.padding(.top, 6)
-                Button("Connect a service") { dismiss(); studio.go(.services) }.buttonStyle(Soft(wide: true)).padding(.top, 24)
+                way("Take new ones", "Every scene says what to photograph. Open the first one to see.", "camera") { dismiss(); if let s = missing.first { studio.go(.scene(film.id, s.id)) } }
+                useWords
+                way("Have them made", "By fal.ai or OpenAI. You need an account there, and a picture costs about 4 cents.", "sparkle") { dismiss(); studio.go(.services) }.accessibilityIdentifier("connect-service")
             }
         }
     }
-    func way(_ t: String, _ d: String) -> some View { VStack(alignment: .leading, spacing: 3) { Text(t).font(.strong); Text(d).font(.small).foregroundStyle(Color.quiet).lineSpacing(2) } }
+    var useWords: some View { way("Use words only", "Scenes without a picture show their words on black. Good for a message or a poem.", "text.alignleft") { dismiss(); words() }.accessibilityIdentifier("words-only") }
+    func way(_ t: String, _ d: String, _ icon: String, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            HStack(spacing: 16) {
+                Icon(icon, 19, .light).frame(width: 46, height: 46).overlay(Circle().strokeBorder(Color.line, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 2) { Text(t).font(.strong); Text(d).font(.small).foregroundStyle(Color.quiet).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
+                Spacer(minLength: 4); Icon("chevron.right", 12, .medium).foregroundStyle(Color.faint)
+            }.foregroundStyle(Color.ink).padding(.vertical, 14).hair().contentShape(Rectangle())
+        }.buttonStyle(Bare())
+    }
 }
 
 /// The question before anything leaves the phone or costs money: what goes where, and for how much.
@@ -328,15 +331,16 @@ struct MakingScreen: View {
         let now = film.scenes.firstIndex { making.steps[$0.id] == .working }
         return ScrollView {
             ZStack(alignment: .topLeading) {
+                // Behind the pictures, so nothing finished is painted over.
+                if let now { Beamlet(from: CGPoint(x: width / 2, y: 20), to: CGPoint(x: mid(now).x, y: mid(now).y), half: w / 2).animation(still ? nil : .smooth(duration: 0.35), value: now) }
                 ForEach(Array(film.scenes.enumerated()), id: \.element.id) { i, s in
                     let step = making.steps[s.id] ?? .waiting
                     VStack(alignment: .leading, spacing: 0) {
-                        SceneCard(scene: s, film: film, most: 360, plus: false).frame(width: w, height: h).opacity(step == .done || step == .working ? 1 : 0.32).overlay { if s.picture == nil { Text(s.name).font(.tiny).foregroundStyle(Color.quiet).padding(8).multilineTextAlignment(.center) } }
+                        SceneCard(scene: s, film: film, most: 360, plus: false).frame(width: w, height: h).opacity(step == .done || step == .working ? 1 : 0.32).background(Color.paper, in: RoundedRectangle(cornerRadius: 6)).overlay { if s.picture == nil { Text(s.name).font(.tiny).foregroundStyle(Color.quiet).padding(8).multilineTextAlignment(.center) } }
                         Dot(step == .done ? .done : step == .working ? .change : isBad(step) ? .change : .line, 6).padding(.top, 7).frame(maxWidth: .infinity)
                     }.frame(width: w).offset(x: mid(i).x - w / 2, y: mid(i).y).animation(still ? nil : .easeOut(duration: 0.3), value: step)
                         .accessibilityElement().accessibilityLabel("\(s.name), \(step == .done ? "done" : step == .working ? "being made" : isBad(step) ? "didn’t work" : "waiting")")
                 }
-                if let now { Beamlet(from: CGPoint(x: width / 2, y: 20), to: CGPoint(x: mid(now).x, y: mid(now).y), half: w / 2).animation(still ? nil : .smooth(duration: 0.35), value: now) }
                 Capsule().fill(Color.ink).frame(width: 92, height: 40).overlay { Text(making.state == .done ? "Done" : "\(Int(making.part * 100))%").font(.smallStrong).monospacedDigit().foregroundStyle(Color.paper).contentTransition(.numericText()) }.position(x: width / 2, y: 20)
             }.frame(width: width, height: top + CGFloat((film.scenes.count + cols - 1) / cols) * row + 10, alignment: .topLeading)
         }.scrollBounceBehavior(.basedOnSize)

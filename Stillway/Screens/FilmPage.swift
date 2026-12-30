@@ -101,11 +101,28 @@ struct FilmScreen: View {
             Wedge(top: CGRect(x: 20 + (m.w - m.pw) / 2, y: m.top, width: m.pw, height: m.ph), x0: 20 + r.minX, x1: 20 + r.maxX, y: m.top + m.ph + m.gap).animation(still ? nil : .smooth(duration: 0.3), value: id)
         }
     }
+    /// What will change, large, the way it will look, with the lamp's light on it.
     @ViewBuilder func rays(_ m: Plan, _ strip: Strip, _ size: CGSize) -> some View {
         if let p = proposal, !p.scenes.isEmpty {
-            let y = m.top + m.ph + m.gap + m.sh + 11
-            let to: [CGPoint] = p.scenes.compactMap { id in strip.frame(id).map { CGPoint(x: 20 + $0.midX, y: y) } }
-            Rays(from: CGPoint(x: size.width - 24 - lamp / 2, y: size.height + 13), to: to, up: true, grown: grown, spread: min(90, lamp * 0.5)).padding(.bottom, -20)
+            let y0 = m.top + m.ph + m.gap + m.sh, lampAt = CGPoint(x: size.width - 28 - lamp / 2, y: size.height + 16)
+            let n = p.scenes.count, gap: CGFloat = n > 8 ? 3 : 6, w = min((m.w - gap * CGFloat(n - 1)) / CGFloat(n), 168), room = size.height - y0 - 28 - 26 - 62, h = min(room, max(w * 1.5, 150), 250)
+            let left = 20 + (m.w - w * CGFloat(n) - gap * CGFloat(n - 1)) / 2
+            if h > 70 {
+                let top = y0 + 28 + max(0, (room - h) / 2), names = w >= 56
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(p.scenes.enumerated()), id: \.element) { i, id in
+                        if let x = p.film[id] ?? film[id] {
+                            VStack(alignment: .leading, spacing: 6) {
+                                SceneCard(scene: x, film: p.film, most: 500, corner: w < 40 ? 3 : 6, plus: false).frame(width: w, height: h).opacity(p.film[id] == nil ? 0.3 : 1)
+                                if names { Text(x.name).font(.tiny).foregroundStyle(Color.ink).lineLimit(1).frame(width: w, alignment: .leading) }
+                            }.offset(x: left + CGFloat(i) * (w + gap), y: top)
+                        }
+                    }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).transition(.opacity).accessibilityElement().accessibilityLabel("What will change: \(Say.list(p.scenes.compactMap { (p.film[$0] ?? film[$0])?.name }))")
+                Rays(from: lampAt, to: p.scenes.indices.map { CGPoint(x: left + CGFloat($0) * (w + gap) + w / 2, y: top + h + (names ? 32 : 12)) }, up: true, grown: grown, spread: min(90, lamp * 0.5)).padding(.bottom, -20)
+            } else {
+                Rays(from: lampAt, to: p.scenes.compactMap { id in strip.frame(id).map { CGPoint(x: 20 + $0.midX, y: y0 + 11) } }, up: true, grown: grown, spread: min(90, lamp * 0.5)).padding(.bottom, -20)
+            }
         }
     }
 
@@ -150,19 +167,14 @@ struct FilmScreen: View {
     }
 
     @ViewBuilder func under(_ s: Strip) -> some View {
-        if proposal == nil {
+        if proposal?.scenes.isEmpty != false {
             VStack(spacing: 0) {
                 HStack {
                     if let id = player.scene, let x = film[id] { Button { player.pause(); studio.go(.scene(film.id, id)) } label: { HStack(spacing: 6) { Text(x.name).font(.strong).foregroundStyle(Color.ink).lineLimit(1); Icon("chevron.right", 11, .medium).foregroundStyle(Color.faint) }.frame(minHeight: 44) }.buttonStyle(Bare()).accessibilityLabel("Change \(x.name)").accessibilityIdentifier("open-scene") }
                     Spacer()
                     Text("\(Say.clock(player.time)) of \(Say.clock(timing.length))").font(.small).monospacedDigit().foregroundStyle(Color.quiet)
                 }.sides()
-                // What is said at this moment, as large as the page allows.
-                if let id = player.scene, let x = film[id] {
-                    Text(x.hasWords ? x.words : "Nothing is said here.").titled().foregroundStyle(x.hasWords ? Color.ink : Color.faint).lineSpacing(3).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6).sides().id(id).transition(.opacity).accessibilityIdentifier("said-now")
-                }
-                Spacer(minLength: 12)
+                Told(film: film, now: player.scene) { id in if let t = timing[id] { player.seek(t.start + min(0.9, t.length / 2)) } }.padding(.top, 2)
                 if let told { changed(told) } else if film.stage == .made, !owed.isFree { waits }
                 ScrollView(.horizontal) {
                     HStack(spacing: 24) {
@@ -202,10 +214,10 @@ struct FilmScreen: View {
                 ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(ideas, id: \.self) { i in Button(i) { text = i }.buttonStyle(Tag()) } }.padding(.horizontal, 20) }.scrollIndicators(.hidden).padding(.bottom, 10)
             }
             VStack(alignment: .trailing, spacing: 0) {
-                if hasLamp { Button { act() } label: { if busy || thinking { HStack(spacing: 9) { ProgressView().tint(.paper); Text(thinking ? "Thinking" : "Changing") } } else { Text(lampWords) } }.buttonStyle(Lamp()).disabled(busy || thinking).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lamp = $0 }.padding([.top, .horizontal], 4).transition(.scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity)).accessibilityIdentifier("change") }
+                if hasLamp { Button { act() } label: { if busy || thinking { HStack(spacing: 9) { ProgressView().tint(.paper); Text(thinking ? "Thinking" : "Changing") } } else { Text(lampWords) } }.buttonStyle(Lamp()).disabled(busy || thinking).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lamp = $0 }.padding([.top, .horizontal], 8).transition(.scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity)).accessibilityIdentifier("change") }
                 TextField("", text: $text, prompt: Text("Ask for a change").foregroundStyle(Color.faint), axis: .vertical).font(.lead).tracking(-0.3).lineLimit(1...3).tint(.change).focused($typing).submitLabel(.done).padding(.horizontal, 20).padding(.vertical, 15).accessibilityIdentifier("ask")
                     .onChange(of: text) { if $1.contains("\n") { text = $1.replacingOccurrences(of: "\n", with: ""); act() } }
-            }.frame(maxWidth: .infinity, alignment: .leading).overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(typing ? Color.quiet : Color.line, lineWidth: 1).allowsHitTesting(false)).padding(.horizontal, 20)
+            }.frame(maxWidth: .infinity, alignment: .leading).overlay(RoundedRectangle(cornerRadius: 34, style: .circular).strokeBorder(typing ? Color.quiet : Color.line, lineWidth: 1).allowsHitTesting(false)).padding(.horizontal, 20)
             if let line { Text(line).font(.small).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 24).padding(.top, 9).accessibilityIdentifier("answer-line") }
         }.padding(.top, 8).padding(.bottom, 10).animation(still ? nil : .smooth(duration: 0.25), value: hasLamp)
     }
@@ -237,7 +249,7 @@ struct FilmScreen: View {
     }
     var line: String? {
         switch answer {
-        case .change(let p): ([p.title + "."] + p.notes).joined(separator: " ")
+        case .change(let p): ([p.sentence] + p.notes).joined(separator: " ")
         case .cannot(let w): w
         case .write: Author.isHere ? "Stillway can rewrite this on your iPhone. You can take it back." : "This iPhone can’t rewrite words by itself. You can change them yourself."
         case .picture: studio.painter == nil ? "That needs a new picture. Use another photo, or connect a service that makes pictures." : nil
@@ -289,6 +301,29 @@ struct FilmScreen: View {
     }
 }
 extension String { var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() } }
+
+/// The story as it goes: what is said now in ink, what comes next in grey. A tap goes there.
+struct Told: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    let film: Film, now: Scene.ID?
+    let go: (Scene.ID) -> Void
+    var body: some View {
+        ScrollViewReader { r in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 13) {
+                    ForEach(film.scenes) { s in
+                        Button { go(s.id) } label: {
+                            Text(s.hasWords ? s.words : s.name).titled().lineSpacing(3).foregroundStyle(s.id == now ? Color.ink : Color.faint.opacity(0.75)).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(Bare()).id(s.id).accessibilityIdentifier(s.id == now ? "said-now" : "said")
+                    }
+                    Color.clear.frame(height: 260)
+                }.sides().padding(.top, 4)
+            }.scrollIndicators(.hidden)
+            .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 6); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 54) } }
+            .onChange(of: now, initial: true) { if let now { withAnimation(still ? nil : .smooth(duration: 0.45)) { r.scrollTo(now, anchor: .top) } } }
+        }.frame(maxHeight: .infinity)
+    }
+}
 
 /// Where each scene sits in the strip: as wide as it is long.
 struct Strip {

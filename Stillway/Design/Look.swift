@@ -11,9 +11,9 @@ extension Color {
     static let paper = two(0xFFFFFF, 0x0E0F10)
     static let ink = two(0x0E0F10, 0xF5F5F4)
     /// Second line: quieter, still easy to read.
-    static let quiet = two(0x6A6E72, 0xA0A4A8)
+    static let quiet = two(0x63676B, 0xADB1B5)
     /// The grey half of a headline.
-    static let faint = two(0x8E9296, 0x7E8286)
+    static let faint = two(0x8A8E92, 0x979BA0)
     static let line = two(0xDFE1E3, 0x2C2E31)
     static let wash = two(0xF4F4F4, 0x1A1B1D)
     static let change = two(0xE9590F, 0xFF7A38)
@@ -225,7 +225,7 @@ struct Switch: View {
     }
 }
 
-/// A ruler you drag. Fine lines, one of them orange.
+/// A ruler you drag. Fine lines and one bold one: where it is now.
 struct Ruler: View {
     @Binding var value: Double
     let range: ClosedRange<Double>; var step = 0.5; var ends: (String, String)?; var name = "Amount"; var say: (Double) -> String = { String(format: "%.1f", $0) }
@@ -238,10 +238,11 @@ struct Ruler: View {
                 Canvas { c, s in
                     for i in 0...n {
                         let x = 1 + (s.width - 2) * CGFloat(i) / CGFloat(n), tall = i % 6 == 0, past = Double(i) / Double(n) <= p + 0.001
-                        c.fill(Path(CGRect(x: x - 0.6, y: s.height / 2 - (tall ? 9 : 5), width: 1.2, height: tall ? 18 : 10)), with: .color(past ? .ink : .line))
+                        c.fill(Path(CGRect(x: x - 0.6, y: s.height / 2 - (tall ? 9 : 5), width: 1.2, height: tall ? 18 : 10)), with: .color(past ? .quiet : .line))
                     }
                     let x = 1 + (s.width - 2) * p
-                    c.fill(Path(roundedRect: CGRect(x: x - 1.5, y: 2, width: 3, height: s.height - 4), cornerRadius: 1.5), with: .color(.change))
+                    c.fill(Path(CGRect(x: x - 5, y: 0, width: 10, height: s.height)), with: .color(.paper))
+                    c.fill(Path(roundedRect: CGRect(x: x - 2, y: 1, width: 4, height: s.height - 2), cornerRadius: 2), with: .color(.ink))
                 }.contentShape(Rectangle()).gesture(DragGesture(minimumDistance: 0).onChanged { d in
                     let q = min(1, max(0, d.location.x / w)), v = range.lowerBound + q * (range.upperBound - range.lowerBound), r = (v / step).rounded() * step
                     let new = min(range.upperBound, max(range.lowerBound, r))

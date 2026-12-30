@@ -20,11 +20,11 @@ struct Home: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Headline(one: "What’s your next film?", two: "One sentence is enough.").padding(.top, 14)
-                    box.padding(.top, 20).id("box")
+                    box.padding(.top, 16).id("box")
                     choices.padding(.top, 2)
-                    lamp.padding(.top, 14)
+                    lamp.padding(.top, 8)
                     stack
-                }.sides().padding(.bottom, 30)
+                }.sides().padding(.bottom, 12)
             }.scrollDismissesKeyboard(.interactively).scrollBounceBehavior(.always)
                 .onChange(of: typing) { if $1 { withAnimation { scroll.scrollTo("box", anchor: .top) } } }
         }
@@ -40,7 +40,7 @@ struct Home: View {
             case .limit: LimitSheet(limit: $limit)
             }
         }
-        .onAppear { length = studio.prefs.length == 0 ? nil : studio.prefs.length; shape = studio.prefs.shape; if text.isEmpty { text = Demo.typed }; withAnimation(still ? nil : .smooth(duration: 0.9)) { lit = 1 } }
+        .onAppear { length = studio.prefs.length == 0 ? nil : studio.prefs.length; shape = studio.prefs.shape; if text.isEmpty { text = Demo.typed }; if let d = Demo.sheet { sheet = d == "length" ? .length : d == "shape" ? .shape : d == "limit" ? .limit : nil }; withAnimation(still ? nil : .smooth(duration: 0.9)) { lit = 1 } }
         .onChange(of: length) { studio.prefs.length = $1 ?? 0 }.onChange(of: shape) { studio.prefs.shape = $1 }
         .onChange(of: studio.path) { if $1.isEmpty { text = Demo.typed; writing = false } }
     }
@@ -48,7 +48,7 @@ struct Home: View {
     var box: some View {
         VStack(alignment: .leading, spacing: 6) {
             TextField("", text: $text, prompt: Text("A film about my grandfather’s radio shop").foregroundStyle(Color.faint), axis: .vertical)
-                .font(.lead).tracking(-0.3).lineLimit(2...6).lineSpacing(3).foregroundStyle(Color.ink).tint(.change).focused($typing).accessibilityLabel("What’s your film about?").accessibilityIdentifier("idea")
+                .font(.lead).tracking(-0.3).lineLimit(1...6).lineSpacing(3).foregroundStyle(Color.ink).tint(.change).focused($typing).accessibilityLabel("What’s your film about?").accessibilityIdentifier("idea")
             HStack(spacing: 0) {
                 ForEach([("Script", Route.script), ("Photos", .photos), ("Voice", .voice), ("Clips", .clips)], id: \.0) { n, r in
                     Button(n) { typing = false; studio.go(r) }.font(.body2).tracking(-0.2).foregroundStyle(Color.quiet).frame(minHeight: 44).padding(.trailing, 20).accessibilityLabel("Start from \(n.lowercased())").accessibilityIdentifier("from-\(n)")
@@ -92,32 +92,39 @@ struct Home: View {
         }
     }
 
-    /// The light: a film that doesn't exist yet, then yours, each one larger than the last.
+    /// The light: a film that doesn't exist yet, then your two newest, each with its name.
     var stack: some View {
-        let films = Array(studio.live.prefix(3))
+        let films = Array(studio.live.prefix(2)), n = films.count
         return GeometryReader { g in
-            let w = g.size.width, tops: [CGFloat] = films.count >= 3 ? [52, 100, 164, 246] : films.count == 2 ? [50, 112, 192] : [54, 136], last = tops[films.count], slope = w / 2 / last
+            let w = g.size.width, tops: [CGFloat] = n == 2 ? [30, 68, 122] : n == 1 ? [40, 104] : [64], last = tops[n], slope = w / 2 / last, big = Self.big
             ZStack(alignment: .top) {
                 Cone(slope: slope, warm: tops[0] + 6, on: lit * (ready ? 1 : 0.55)).frame(height: last)
                 ForEach(Array(films.reversed().enumerated()).reversed(), id: \.element.id) { i, f in
-                    let y = tops[i + 1], ww = 2 * slope * y, h = i == films.count - 1 ? ww * 0.72 : (tops[i + 2] - y) + 22
+                    let y = tops[i + 1], ww = 2 * slope * y, front = i == n - 1, h = front ? big : (tops[i + 2] - y) + 18
                     Button { studio.go(f.stage == .made ? .film(f.id) : .plan(f.id)) } label: {
                         VStack(alignment: .leading, spacing: 0) {
                             Cover(film: f).frame(width: ww, height: h)
-                            if i == films.count - 1 { Caption(film: f).frame(width: ww, alignment: .leading).padding(.top, 11) }
+                                .overlay(alignment: .topLeading) { if !front { Text(f.title).font(.smallStrong).foregroundStyle(.white).lineLimit(1).shadow(color: .black.opacity(0.55), radius: 5).padding(.horizontal, 12).padding(.top, 10) } }
+                                .overlay(alignment: .top) { if !front { LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom).frame(height: 44).clipShape(RoundedRectangle(cornerRadius: 6)).blendMode(.multiply).allowsHitTesting(false) } }
+                                .overlay(alignment: .bottomLeading) { if front, f.stage == .made { Image(systemName: "play.fill").font(.system(size: 14)).foregroundStyle(Color(white: 0.06)).offset(x: 1).frame(width: 40, height: 40).background(.white, in: Circle()).padding(12) } }
+                            if front { Caption(film: f).frame(width: ww, alignment: .leading).padding(.top, 10) }
                         }
                     }.buttonStyle(Bare()).offset(y: y).accessibilityLabel("\(f.title). \(Caption.state(f))").accessibilityIdentifier("film-\(i)")
                 }
                 Button { typing = true } label: {
-                    Glow().overlay(alignment: .topLeading) { Text("Your next\nfilm").font(.tiny).lineLimit(2).minimumScaleFactor(0.7).fixedSize().foregroundStyle(.white).padding(9) }.frame(width: 2 * slope * tops[0], height: tops[1] - tops[0] + 16).clipShape(RoundedRectangle(cornerRadius: 6)).opacity(lit)
+                    Glow().overlay(alignment: .topLeading) { Text(n == 0 ? "Your first film" : "Your next film").font(n == 0 ? .lead : .tiny).foregroundStyle(.white).lineLimit(1).fixedSize().padding(.horizontal, n == 0 ? 16 : 9).padding(.vertical, n == 0 ? 14 : 8) }
+                        .frame(width: 2 * slope * tops[0], height: n == 0 ? big : tops[1] - tops[0] + 14).clipShape(RoundedRectangle(cornerRadius: 6)).opacity(lit)
                 }.buttonStyle(Bare()).offset(y: tops[0]).accessibilityHidden(true)
-                if !films.isEmpty {
-                    Button { studio.go(.films) } label: { HStack(spacing: 6) { Text("All films"); Icon("arrow.right", 13) }.font(.body2).foregroundStyle(Color.quiet).frame(minHeight: 44) }.buttonStyle(Bare())
-                        .frame(maxWidth: .infinity, alignment: .trailing).offset(y: last + w * 0.72 + 1).accessibilityIdentifier("all-films")
+                if n == 0 { Text("It shows up here. Need a start? Tap Ideas.").font(.small).foregroundStyle(Color.quiet).frame(maxWidth: .infinity, alignment: .leading).offset(y: last + big + 12) }
+                else {
+                    Button { studio.go(.films) } label: { HStack(spacing: 6) { Text(studio.live.count > 2 ? "All \(studio.live.count) films" : "All films"); Icon("arrow.right", 13) }.font(.body2).foregroundStyle(Color.quiet).frame(minHeight: 44) }.buttonStyle(Bare())
+                        .frame(maxWidth: .infinity, alignment: .trailing).offset(y: last + big + 1).accessibilityIdentifier("all-films")
                 }
             }
-        }.frame(height: (films.count >= 3 ? 246 : films.count == 2 ? 192 : 136) + 353 * 0.72 + 70)
+        }.frame(height: (n == 2 ? 122 : n == 1 ? 104 : 64) + Self.big + 58)
     }
+    /// Tall enough to see, low enough that the name and "All films" stay above the tabs.
+    static var big: CGFloat { max(116, min(230, UIScreen.main.bounds.height - 720)) }
 }
 
 /// A film's own picture: the moment someone picked, or its strongest scene.

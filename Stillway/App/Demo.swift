@@ -6,12 +6,14 @@ import SwiftUI
     static var still = false, saved = false, denied = false
     /// Stops the making after this many scenes, so it can be looked at.
     static var hold: Int?
+    /// A question or an error to show at once.
+    static var sheet: String?, trouble: String?
     static var typed = "", asked = "", searched = ""
 
     #if DEBUG
     static func prepare(_ studio: Studio, _ name: String, open: String?) {
         let d = UserDefaults.standard, does = Set(name.split(separator: ",").map(String.init))
-        still = d.bool(forKey: "swStill"); saved = does.contains("saved"); denied = does.contains("denied"); hold = does.contains("hold") ? 5 : nil
+        still = d.bool(forKey: "swStill"); saved = does.contains("saved"); denied = does.contains("denied"); hold = does.contains("hold") || does.contains("broken") ? 5 : nil; sheet = d.string(forKey: "swSheet"); trouble = does.contains("broken") ? ServiceTrouble.busy(.fal).errorDescription : nil; if does.contains("offline") { studio.online = false; Setup.offline = true }; if does.contains("limit") { studio.wallet.limits.film = 0.1 }; if does.contains("none") { studio.trash(Example.id); studio.note = nil }; if does.contains("wanted") { studio.keys[.fal] = "not-a-real-key" }
         typed = d.string(forKey: "swTyped") ?? ""; asked = d.string(forKey: "swAsk") ?? ""; searched = d.string(forKey: "swSearch") ?? ""
         Recorder.pretend = d.bool(forKey: "swPretend")
         if does.contains("films") { films(studio, from: d.string(forKey: "swFiles")) }
@@ -37,7 +39,7 @@ import SwiftUI
         case "people": studio.tab = .people
         case "places": studio.tab = .places
         case "search": studio.tab = .search
-        case "plan": studio.path = [.plan(id)]
+        case "plan": studio.path = [.plan(id)]; if does.contains("wanted") { studio.change(id, "Have them made") { for i in $0.scenes.indices { $0.scenes[i].wanted = Wanted(from: .fal) } } }
         case "answer": studio.path = [.plan(id), .answer(id, max(0, n - 1))]
         case "order": studio.path = [.plan(id), .order(id)]
         case "making": studio.path = [.plan(id), .making(id)]

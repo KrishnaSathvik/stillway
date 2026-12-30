@@ -57,7 +57,7 @@ import SwiftUI
         let order = film.scenes.map(\.id).filter { steps[$0] != nil }
         for sid in order {
             if Task.isCancelled { return }
-            if let h = Demo.hold, doneCount >= h { steps[sid] = .working; if let s = studio[id]?[sid] { now = "Reading “\(s.name)”" }; try? await Task.sleep(for: .seconds(600)); return }
+            if let h = Demo.hold, doneCount >= h { steps[sid] = .working; if let s = studio[id]?[sid] { now = "Reading “\(s.name)”" }; if let t = Demo.trouble { steps[sid] = .failed(t, again: true); state = .failed(t); return }; try? await Task.sleep(for: .seconds(600)); return }
             steps[sid] = .working
             let began = Date()
             do {

@@ -20,6 +20,8 @@ public struct Asker: Sendable {
     public struct Proposal: Equatable, Sendable {
         /// "Make 5 scenes warmer"
         public var title: String
+        /// "Makes 5 scenes warmer."
+        public var sentence: String = ""
         /// "Change 5 scenes"
         public var button: String
         public var film: Film
@@ -106,13 +108,18 @@ public struct Asker: Sendable {
         let ids = (old.scenes.map(\.id) + new.scenes.map(\.id).filter { old.index($0) == nil }).filter { touched.contains($0) && !(old[$0]?.locked ?? false) }
         kept.changed = Date()
         let button = buttons.count == 1 ? buttons[0] : ids.isEmpty ? "Change the film" : ids.count == old.scenes.count && ids.count > 1 ? "Change all \(ids.count) scenes" : "Change \(Say.number(ids.count, "scene"))"
-        return .change(Proposal(title: titles.count == 1 ? titles[0] : titles.enumerated().map { $0 == 0 ? $1 : PlanMaker.lowerFirst2($1) }.joined(separator: ", "), button: button, film: kept, scenes: ids, notes: notes))
+        return .change(Proposal(title: titles.count == 1 ? titles[0] : titles.enumerated().map { $0 == 0 ? $1 : PlanMaker.lowerFirst2($1) }.joined(separator: ", "), sentence: Say.list(titles.enumerated().map { $0 == 0 ? Say.does($1) : PlanMaker.lowerFirst2(Say.does($1)) }) + ".", button: button, film: kept, scenes: ids, notes: notes))
     }
 
     enum Part { case did(Film, title: String, button: String?, Set<Scene.ID>), other(Answer), no }
 
     // MARK: Which scenes
 
+    /// "the 5 College scenes", "the 3 scenes in the old kitchen"
+    static func place(_ name: String, _ n: Int) -> String {
+        if name.contains(" ") { return "the \(n == 1 ? "scene" : "\(n) scenes") in \(name.hasPrefix("The ") ? "the " + name.dropFirst(4) : name)" }
+        return n == 1 ? "the \(name) scene" : "the \(n) \(name) scenes"
+    }
     struct Scope: Equatable { var ids: [Scene.ID]; var name: String; var exact = true }
 
     func scope(_ t: String, _ film: Film) -> Scope? {
@@ -142,18 +149,18 @@ public struct Asker: Sendable {
         // People and places the film knows.
         for p in people where p.name.count > 1 && t.contains(" " + p.name.lowercased()) {
             let ids = s.filter { $0.people.contains(p.id) }.map(\.id)
-            if !ids.isEmpty { return Scope(ids: ids, name: "the scenes with \(p.name)") }
+            if !ids.isEmpty { return Scope(ids: ids, name: ids.count == 1 ? "the scene with \(p.name)" : "the \(ids.count) scenes with \(p.name)") }
         }
         for p in places where p.name.count > 2 && t.contains(" " + p.name.lowercased().replacingOccurrences(of: "the ", with: "")) {
             let ids = s.filter { $0.place == p.id }.map(\.id)
-            if !ids.isEmpty { return Scope(ids: ids, name: "\(Say.number(ids.count, "scene")) at \(p.name)") }
+            if !ids.isEmpty { return Scope(ids: ids, name: Self.place(p.name, ids.count)) }
         }
         if has(t, ["all", "every", "everything", "whole", "entire", "each"]) { return nil }
         // Words that appear in a scene: "the rain scene", "the photos of the lake".
         if let m = t.firstMatch(of: /(?:the|every|all)\s+([a-z' ]{3,40}?)\s+(?:scenes?|parts?|photos?|pictures?|clips?|memories|shots?)\b/) ?? t.firstMatch(of: /(?:scenes?|parts?|photos?|pictures?|clips?|shots?)\s+(?:of|with|about|where|at|in)\s+(?:the\s+|my\s+|a\s+)?([a-z' ]{3,30}?)\s*(?:$|\b(?:warmer|longer|shorter|darker|brighter|cooler|slower|faster|softer|more|less|look)\b)/) {
             let keys = m.1.split(separator: " ").map(String.init).filter { $0.count > 2 && !PlanMaker.weak.contains($0) && !["make", "first", "last", "other", "same"].contains($0) }
             let hits = s.filter { x in keys.contains { k in (x.name + " " + x.words + " " + x.see).lowercased().contains(k) } }
-            if !keys.isEmpty, !hits.isEmpty, hits.count < n { return Scope(ids: hits.map(\.id), name: hits.count == 1 ? hits[0].name : "\(Say.number(hits.count, "scene")) with “\(keys.joined(separator: " "))”", exact: false) }
+            if !keys.isEmpty, !hits.isEmpty, hits.count < n { return Scope(ids: hits.map(\.id), name: hits.count == 1 ? hits[0].name : "the \(hits.count) scenes with “\(keys.joined(separator: " "))”", exact: false) }
         }
         return nil
     }
@@ -165,7 +172,7 @@ public struct Asker: Sendable {
     func one(_ t: String, scope: Scope?, film: Film, quotes: [String], notes: inout [String]) -> Part {
         if let scope, scope.ids.isEmpty { return .other(.cannot("There is no \(scope.name). This film has \(Say.number(film.scenes.count, "scene")).")) }
         let ids = scope?.ids ?? film.scenes.map(\.id)
-        let who = scope.map { $0.name } ?? "the film"
+        let who = scope.map { sc in sc.ids.count == 1 && film[sc.ids[0]]?.name == sc.name ? "“\(sc.name)”" : sc.name } ?? "the film"
         let quote = t.firstMatch(of: /‹(\d+)›/).flatMap { Int($0.1) }.flatMap { $0 < quotes.count ? quotes[$0].trimmed : nil }
         func every(_ f: (inout Scene) -> Void) -> Film { var g = film; for i in g.scenes.indices where ids.contains(g.scenes[i].id) { f(&g.scenes[i]) }; return g }
         func change(_ n: Int) -> String { n == film.scenes.count && n > 1 ? "Change all \(n) scenes" : "Change \(Say.number(n, "scene"))" }
@@ -242,16 +249,16 @@ public struct Asker: Sendable {
         if has(t, ["remove", "delete", "cut out", "take out", "get rid of", "drop", "lose", "leave out"]), let scope, !has(t, ["color", "colour", "sound", "text", "writing", "words on"]) {
             if scope.ids.count >= film.scenes.count { return .other(.cannot("That would leave no film. Keep at least one scene.")) }
             var g = film; g.scenes.removeAll { scope.ids.contains($0.id) }
-            return .did(g, title: "Take out \(scope.name)", button: "Take out \(Say.number(scope.ids.count, "scene"))", Set(scope.ids))
+            return .did(g, title: "Take out \(who)", button: "Take out \(Say.number(scope.ids.count, "scene"))", Set(scope.ids))
         }
         if has(t, ["duplicate", "repeat", "twice", "copy"]), let scope, scope.ids.count == 1, let i = film.index(scope.ids[0]) {
             var g = film, s = g.scenes[i]; s.id = UUID(); s.name += " again"; g.scenes.insert(s, at: i + 1)
-            return .did(g, title: "Show \(scope.name) twice", button: "Copy the scene", [s.id])
+            return .did(g, title: "Show \(who) twice", button: "Copy the scene", [s.id])
         }
         if has(t, ["split", "in 2", "in half"]), let scope, scope.ids.count == 1 {
             var g = film
             guard let new = g.split(scope.ids[0]) else { return .other(.cannot("\(film[scope.ids[0]]!.name) is too short to split.")) }
-            return .did(g, title: "Split \(scope.name) in two", button: "Split the scene", [scope.ids[0], new])
+            return .did(g, title: "Split \(who) in two", button: "Split the scene", [scope.ids[0], new])
         }
 
         // Words on the picture
@@ -292,7 +299,7 @@ public struct Asker: Sendable {
         if let (look, title) = color(t) {
             var g = film
             if let scope { for i in scope.ids { g[i]?.look = look } } else { g.look = look; g.lookAmount = 1; for i in g.scenes.indices { g.scenes[i].look = nil } }
-            if g == film { return .other(.cannot("\(scope == nil ? "It’s" : "\(who) is") already like that.")) }
+            if g == film { return .other(.cannot("\(scope == nil ? "It’s" : "\(who.prefix(1).uppercased() + who.dropFirst()) \(ids.count > 1 && scope?.name.hasPrefix("the ") == true && scope?.name.contains("scenes") == true || scope?.name.hasPrefix("scenes") == true ? "are" : "is")") already like that.")) }
             return .did(g, title: scope == nil ? "Make it \(title)" : "Make \(who) \(title)", button: change(ids.count), Set(ids))
         }
 
@@ -359,7 +366,7 @@ public struct Asker: Sendable {
                 if s.picture?.kind == .clip, has(t, ["slower", "slow", "slow down", "slow motion", "slow-motion", "faster", "speed up", "fast", "quicker"]) { g[i]?.speed = longer ? max(0.25, s.speed * 0.6) : min(4, s.speed * 1.5) }
                 else { let pace = g.narrator.pace; g[i]?.length = max(PlanMaker.least(s, pace: pace), Timing.length(of: s, pace: pace) * (longer ? 1.35 : 0.72)) }
             }
-            if g == film { return .other(.cannot("\(who) can’t get shorter without losing words. Take some words out first.")) }
+            if g == film { return .other(.cannot("\(who.prefix(1).uppercased() + who.dropFirst()) can’t get shorter without losing words. Take some words out first.")) }
             return .did(g, title: longer ? "Hold \(who) longer" : "Make \(who) shorter", button: "Change \(Say.number(scope.ids.count, "scene"))", Set(scope.ids))
         }
         return total(now.length * (longer ? 1.2 : 0.8), film, now, &notes)

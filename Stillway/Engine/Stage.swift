@@ -22,7 +22,7 @@ final class Stage: @unchecked Sendable {
     init(film: Film, size: CGSize, files: Files) {
         self.film = film; self.size = size; self.files = files
         timing = Timing(film); slots = timing.slots; scenes = film.scenes
-        captions = film.captions.on && film.narrator.kind != .silent ? CaptionMaker.lines(for: film, letters: film.shape == .tall ? 26 : film.shape == .wide ? 44 : 32) : []
+        captions = film.captions.on && film.narrator.kind != .silent ? CaptionMaker.lines(for: film, letters: film.shape == .tall ? 24 : film.shape == .wide ? 40 : 28) : []
     }
 
     var frame: CGRect { CGRect(origin: .zero, size: size) }
@@ -167,12 +167,12 @@ final class Stage: @unchecked Sendable {
     }
 
     func caption(_ line: CaptionLine, at t: Double, over base: CIImage) -> CIImage {
-        let c = film.captions, big = unit * (c.size == .small ? 0.036 : c.size == .medium ? 0.046 : 0.06)
+        let c = film.captions, big = unit * (c.size == .small ? 0.048 : c.size == .medium ? 0.062 : 0.08)
         var under = base
         if c.style != .box, c.place != .middle {
             let g = CIFilter.linearGradient(), h = size.height
-            g.point0 = CGPoint(x: 0, y: c.place == .bottom ? 0 : h); g.point1 = CGPoint(x: 0, y: c.place == .bottom ? h * 0.36 : h * 0.64)
-            g.color0 = CIColor(red: 0, green: 0, blue: 0, alpha: 0.62); g.color1 = CIColor(red: 0, green: 0, blue: 0, alpha: 0)
+            g.point0 = CGPoint(x: 0, y: c.place == .bottom ? 0 : h); g.point1 = CGPoint(x: 0, y: c.place == .bottom ? h * 0.46 : h * 0.54)
+            g.color0 = CIColor(red: 0, green: 0, blue: 0, alpha: 0.78); g.color1 = CIColor(red: 0, green: 0, blue: 0, alpha: 0)
             let a = band(t, line.start - 0.2, line.end + 0.2, 0.2)
             if let o = g.outputImage?.cropped(to: frame) { under = over(alpha(o, a), under) }
         }
@@ -217,7 +217,8 @@ enum Lettering {
 
     static func draw(_ t: String, second: String, points: Double, weight: Weight, width: Double, box: Bool, lit: Int?) -> CGImage {
         let para = NSMutableParagraphStyle(); para.alignment = .center; para.lineBreakMode = .byWordWrapping; para.lineHeightMultiple = points > 50 ? 0.96 : 1.02; para.lineBreakStrategy = .pushOut
-        let shade = NSShadow(); shade.shadowBlurRadius = points * 0.22; shade.shadowColor = UIColor.black.withAlphaComponent(box ? 0 : 0.42); shade.shadowOffset = .init(width: 0, height: points * 0.03)
+        let small = weight == .medium
+        let shade = NSShadow(); shade.shadowBlurRadius = points * (small ? 0.16 : 0.22); shade.shadowColor = UIColor.black.withAlphaComponent(box ? 0 : small ? 0.75 : 0.42); shade.shadowOffset = .init(width: 0, height: points * 0.03)
         let a: [NSAttributedString.Key: Any] = [.font: font(points, weight), .foregroundColor: UIColor.white, .paragraphStyle: para, .kern: -points * (weight == .light ? 0.03 : 0.012), .shadow: shade]
         let s = NSMutableAttributedString(string: t, attributes: a)
         if let lit {
@@ -235,6 +236,13 @@ enum Lettering {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false; f.preferredRange = .standard
         let img = UIGraphicsImageRenderer(size: size, format: f).image { _ in
             if box { UIColor(red: 0.055, green: 0.059, blue: 0.063, alpha: 0.86).setFill(); UIBezierPath(roundedRect: CGRect(x: pad * 0.32, y: pad * 0.5, width: size.width - pad * 0.64, height: size.height - pad), cornerRadius: points * 0.22).fill() }
+            // Handwriting, leaves, a white shirt: a soft dark cloud behind the letters keeps them readable on anything.
+            if small, !box, let g = UIGraphicsGetCurrentContext() {
+                g.saveGState(); g.setShadow(offset: CGSize(width: size.width * 2, height: 0), blur: points * 0.6, color: UIColor.black.withAlphaComponent(0.6).cgColor)
+                let dark = NSMutableAttributedString(attributedString: s); dark.removeAttribute(.shadow, range: NSRange(location: 0, length: dark.length)); dark.addAttribute(.foregroundColor, value: UIColor.black, range: NSRange(location: 0, length: dark.length))
+                for _ in 0..<2 { dark.draw(with: CGRect(x: pad - size.width * 2, y: pad, width: ceil(r.width), height: ceil(r.height)), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil) }
+                g.restoreGState()
+            }
             s.draw(with: CGRect(x: pad, y: pad, width: ceil(r.width), height: ceil(r.height)), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         }
         return img.cgImage!

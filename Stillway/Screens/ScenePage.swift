@@ -64,7 +64,7 @@ struct SceneScreen: View {
             case .send(let f): SendSheet(film: f, quote: studio.quote(f)) { let id = s.id, w = f[s.id]?.wanted; studio.change(film.id, "Have \(s.name) made") { $0[id]?.wanted = w }; Task { await studio.making(film.id).touchUp(); if case .failed(let why) = studio.making(film.id).state { studio.note = .init(text: why) } } }
             }
         }
-        .onAppear { words = s.words }.onDisappear { saveWords() }
+        .onAppear { words = s.words; if let d = Demo.sheet { sheet = ["move": .move, "frame": .frame, "trim": .trim, "text": .text, "sound": .sound, "look": .look, "join": .join, "people": .people, "make": .make][d] } }.onDisappear { saveWords() }
         .onChange(of: typing) { if !$1 { saveWords() } }
     }
 
@@ -116,8 +116,8 @@ struct SceneScreen: View {
         let now = length ?? timing.slots[i].length, low = PlanMaker.least(s, pace: film.narrator.pace)
         return VStack(alignment: .leading, spacing: 4) {
             HStack { Text("Length").font(.small).foregroundStyle(Color.quiet); Spacer(); Text(String(format: "%.1f seconds", now)).font(.smallStrong).monospacedDigit() }
-            Ruler(value: Binding(get: { min(max(now, low), 20) }, set: { length = $0 }), range: low...max(20, low + 2), step: 0.1, name: "Length", say: { String(format: "%.1f seconds", $0) }) { if let l = length { edit("Change the length of \(s.name)") { $0.length = l }; length = nil } }
-            if s.hasWords { HStack { Aside(s.length == nil ? "As long as the voice needs" : "Set by you"); Spacer(); if s.length != nil { Button("Let the voice decide") { edit("Let the voice set the length") { $0.length = nil } }.buttonStyle(Words(color: .quiet)).font(.small) } } }
+            Ruler(value: Binding(get: { max(now, low) }, set: { length = max($0, low) }), range: 1...max(16, (now + 4).rounded(.up)), step: 0.1, ends: ("1 second", Say.length(max(16, (now + 4).rounded(.up)))), name: "Length", say: { String(format: "%.1f seconds", $0) }) { if let l = length { edit("Change the length of \(s.name)") { $0.length = l }; length = nil } }
+            if s.hasWords { HStack { Aside(now < low + 0.06 ? "As short as the voice allows" : s.length == nil ? "As long as the voice needs" : "Set by you"); Spacer(); if s.length != nil { Button("Let the voice decide") { edit("Let the voice set the length") { $0.length = nil } }.buttonStyle(Words(color: .quiet)).font(.small) } } }
         }
     }
 

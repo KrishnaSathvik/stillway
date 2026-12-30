@@ -60,7 +60,7 @@ final class Once: @unchecked Sendable { private let l = NSLock(); private var do
 /// Records the person's voice.
 @MainActor @Observable final class Recorder {
     enum State: Equatable { case ready, recording, paused, done, denied, trouble(String) }
-    var state: State = .ready
+    var state: State = Demo.denied ? .denied : .ready
     var length = 0.0
     var levels: [Float] = []
     private(set) var url: URL?

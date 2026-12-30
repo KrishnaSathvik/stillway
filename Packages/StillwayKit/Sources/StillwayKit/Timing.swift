@@ -147,6 +147,12 @@ public enum Say {
 
     static let small = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
     /// "Twelve scenes", "1 scene" as "One scene", "24 scenes"
+    /// "Make it warmer" as what will happen: "Makes it warmer".
+    public static func does(_ t: String) -> String {
+        guard let first = t.split(separator: " ").first, first.allSatisfy(\.isLetter) else { return t }
+        let w = String(first), end = w.lowercased().hasSuffix("sh") || w.lowercased().hasSuffix("ch") || w.lowercased().hasSuffix("ss") || w.lowercased() == "go" ? "es" : "s"
+        return w + end + String(t.dropFirst(w.count))
+    }
     /// For headlines: "one minute", "three minutes", and the plain length otherwise.
     public static func spelled(_ s: Double) -> String {
         let l = length(s), p = l.split(separator: " ")

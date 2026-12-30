@@ -49,3 +49,25 @@
 48-copyvoice | 4 | -swOpen copyvoice -swDemo keys
 49-save-denied | 6 | -swOpen save -swDemo denied
 50-search-nothing | 4 | -swOpen search -swSearch giraffe
+51-home-empty | 4 | -swOpen home -swDemo none
+52-home-typed | 4 | -swOpen home -swTyped "A film about my grandfather’s radio shop. He could fix anything."
+53-ask-length | 4 | -swOpen home -swSheet length
+54-ask-shape | 4 | -swOpen home -swSheet shape
+55-no-photos | 4 | -swOpen plan:new -swSheet pictures
+56-price | 4 | -swOpen plan:new -swDemo keys,wanted -swSheet send
+57-over-limit | 4 | -swOpen plan:new -swDemo keys,wanted,limit -swSheet send
+58-offline | 4 | -swOpen plan:new -swDemo keys,wanted,offline -swSheet send
+59-making-failed | 5 | -swOpen making -swDemo broken
+60-movement | 5 | -swOpen scene:9 -swSheet move
+61-framing | 5 | -swOpen scene:9 -swSheet frame
+62-words-on-picture | 5 | -swOpen scene:9 -swSheet text
+63-sound | 5 | -swOpen scene:1 -swSheet sound
+64-scene-colors | 6 | -swOpen scene:9 -swSheet look
+65-how-it-begins | 5 | -swOpen scene:9 -swSheet join
+66-who-and-where | 5 | -swOpen scene:9 -swSheet people
+67-record-denied | 4 | -swOpen record -swDemo denied
+68-tell-denied | 4 | -swOpen say -swDemo denied
+69-film-asked-all | 9 | -swOpen film -swAsk "black and white"
+70-film-cannot | 8 | -swOpen film -swAsk "make everyone fly"
+71-film-one | 9 | -swOpen film -swAsk "hold the last scene longer"
+72-story | 4 | -swOpen plan:new -swSheet story

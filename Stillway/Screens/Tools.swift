@@ -16,6 +16,7 @@ struct VoiceScreen: View {
     @State private var saying = false
     @State private var send: Film?
     @State private var trouble: String?
+    @State private var heard: String?
 
     static func name(_ f: Film) -> String { switch f.narrator.kind { case .phone(let id): PhoneVoices.name(id); case .own: "Your own"; case .service(_, _, let n): n; case .silent: "None" } }
     func pick(_ k: Narrator.Kind, _ what: String) { studio.change(film.id, what) { $0.narrator.kind = k } }
@@ -24,7 +25,7 @@ struct VoiceScreen: View {
     var body: some View {
         Page("Voice") {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: "Who tells it?", two: "Tap to hear them.", size: .big).padding(.top, 8).padding(.bottom, 12)
+                Headline(one: "Who tells it?", two: "Press play to hear one.", size: .big).padding(.top, 8).padding(.bottom, 12)
                 people
                 if voices.allSatisfy({ $0.quality < 2 }) { Aside("More natural voices are free. In the iPhone’s Settings, open Accessibility, then Read & Speak, then Voices.").padding(.top, 14) }
                 if speaks { how }
@@ -47,24 +48,27 @@ struct VoiceScreen: View {
     var people: some View {
         let kind = film.narrator.kind
         return VStack(spacing: 0) {
-                Pick("You", kind == .own ? nil : "Read it yourself, scene by scene", on: kind == .own) { studio.go(.record(film.id, nil)) }.accessibilityIdentifier("voice-own")
-                Pick("The iPhone’s best voice", "Stillway picks it to match the language", on: kind == .phone(id: nil)) { pick(.phone(id: nil), "Use the iPhone’s best voice"); hear(nil) }
-                ForEach(voices.prefix(14)) { (v: Asker.Voice) in Pick(v.name, v.quality > 1 ? "\(v.accent), natural" : v.accent, on: kind == .phone(id: v.id)) { pick(.phone(id: v.id), "Let \(v.name) read it"); hear(v.id) } }
-                Pick("No voice", "Pictures, words on screen and music", on: kind == .silent) { pick(.silent, "Take the voice out") }.accessibilityIdentifier("voice-none")
+            SoundRow("You", "Read it yourself, scene by scene", icon: "mic", on: kind == .own, verb: "Record") { studio.go(.record(film.id, nil)) } use: { studio.go(.record(film.id, nil)) }.accessibilityIdentifier("voice-own")
+            SoundRow("The iPhone’s best voice", "Picked to match your language", shape: SoundShape.voice("best"), on: kind == .phone(id: nil), playing: heard == "best") { hear(nil) } use: { pick(.phone(id: nil), "Use the iPhone’s best voice") }
+            ForEach(voices.prefix(14)) { (v: Asker.Voice) in
+                SoundRow(v.name, v.quality > 1 ? "\(v.accent), natural" : v.accent, shape: SoundShape.voice(v.id), on: kind == .phone(id: v.id), playing: heard == v.id) { hear(v.id) } use: { pick(.phone(id: v.id), "Let \(v.name) read it") }
+            }
+            SoundRow("No voice", "Pictures, words on screen and music", icon: "speaker.slash", on: kind == .silent) {} use: { pick(.silent, "Take the voice out") }.accessibilityIdentifier("voice-none")
         }
     }
     var how: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Section2("Speed"); Ruler(value: $pace, range: 0.7...1.35, step: 0.01, ends: ("Slow", "Fast"), name: "Speed", say: { "\(Int($0 * 100)) percent" }) { let p = pace; studio.change(film.id, "Change how fast the voice speaks") { $0.narrator.pace = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; hear(phone) }
-            Section2("Depth"); Ruler(value: $pitch, range: 0.7...1.3, step: 0.01, ends: ("Deep", "High"), name: "Depth", say: { "\(Int($0 * 100)) percent" }) { let p = pitch; studio.change(film.id, "Change how deep the voice is") { $0.narrator.pitch = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; hear(phone) }
+            Section2("Speed"); Ruler(value: $pace, range: 0.7...1.35, step: 0.01, ends: ("Slow", "Fast"), name: "Speed", say: { "\(Int($0 * 100)) percent" }) { let p = pace; studio.change(film.id, "Change how fast the voice speaks") { $0.narrator.pace = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; heard = nil; hear(phone) }
+            Section2("Depth"); Ruler(value: $pitch, range: 0.7...1.3, step: 0.01, ends: ("Deep", "High"), name: "Depth", say: { "\(Int($0 * 100)) percent" }) { let p = pitch; studio.change(film.id, "Change how deep the voice is") { $0.narrator.pitch = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; heard = nil; hear(phone) }
         }
     }
     @ViewBuilder var service: some View {
         Section2("From ElevenLabs, about \(Say.money(Double(film.scenes.reduce(0) { $0 + $1.words.count }) * (studio.book.price(.voice, from: .elevenLabs) ?? 0.0001))) for this film")
         if let trouble { Aside(trouble) } else if mine.isEmpty { ProgressView().frame(maxWidth: .infinity, minHeight: 60) }
         ForEach(mine.prefix(20)) { v in
-            Pick(v.name, v.id == studio.prefs.copiedVoice ? "A copy of your voice" : v.about, on: { if case .service(_, v.id, _) = film.narrator.kind { true } else { false } }()) {
-                if let u = v.sample.flatMap(URL.init) { sample = AVPlayer(url: u); sample?.play() }
+            SoundRow(v.name, v.id == studio.prefs.copiedVoice ? "A copy of your voice" : v.about, shape: SoundShape.voice(v.id), on: { if case .service(_, v.id, _) = film.narrator.kind { true } else { false } }(), playing: heard == v.id) {
+                if let u = v.sample.flatMap(URL.init) { talk.stopSpeaking(at: .immediate); if heard == v.id { heard = nil; sample?.pause() } else { heard = v.id; sample = AVPlayer(url: u); sample?.play(); follow(v.id) { sample?.timeControlStatus != .paused } } }
+            } use: {
                 var f = film; f.narrator.kind = .service(.elevenLabs, voice: v.id, name: v.name)
                 if studio.quote(f).isFree { pick(f.narrator.kind, "Let \(v.name) read it") } else { send = f }
             }
@@ -73,10 +77,17 @@ struct VoiceScreen: View {
     }
     func hear(_ id: String?) {
         guard !Demo.still else { return }
-        talk.stopSpeaking(at: .immediate)
+        let me = id ?? "best", was = heard
+        talk.stopSpeaking(at: .immediate); sample?.pause(); heard = nil
+        if was == me { return }
+        heard = me
         let line = film.scenes.first(where: \.hasWords)?.words ?? "This is how I sound."
         let u = AVSpeechUtterance(string: String(line.prefix(120))); u.voice = id.flatMap { AVSpeechSynthesisVoice(identifier: $0) } ?? PhoneVoices.best(for: line)
-        u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(0.94 + (pace - 1) * 0.55); u.pitchMultiplier = Float(pitch); talk.speak(u)
+        u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(0.94 + (pace - 1) * 0.55); u.pitchMultiplier = Float(pitch); talk.speak(u); follow(me) { talk.isSpeaking }
+    }
+    /// The row goes back to its play button when the voice is done.
+    func follow(_ id: String, _ going: @escaping @MainActor () -> Bool) {
+        Task { try? await Task.sleep(for: .seconds(1)); while heard == id, going() { try? await Task.sleep(for: .milliseconds(200)) }; if heard == id { heard = nil } }
     }
 }
 
@@ -191,20 +202,75 @@ struct WordsScreen: View {
     }
 }
 
+/// Something to hear, and something to choose. The round button plays it, "Use" picks it.
+struct SoundRow: View {
+    let title: String, about: String, icon: String?, shape: [Double], on: Bool, playing: Bool, verb: String
+    let hear: () -> Void, use: () -> Void
+    init(_ title: String, _ about: String, icon: String? = nil, shape: [Double] = [], on: Bool, playing: Bool = false, verb: String = "Use", hear: @escaping () -> Void, use: @escaping () -> Void) { self.title = title; self.about = about; self.icon = icon; self.shape = shape; self.on = on; self.playing = playing; self.verb = verb; self.hear = hear; self.use = use }
+    var body: some View {
+        HStack(spacing: 14) {
+            if let icon { Icon(icon, 16).foregroundStyle(Color.quiet).frame(width: 44, height: 44).overlay(Circle().strokeBorder(Color.line, lineWidth: 1)) }
+            else {
+                Button(action: hear) {
+                    Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 14)).offset(x: playing ? 0 : 1).foregroundStyle(playing ? Color.paper : Color.ink).frame(width: 44, height: 44).background(playing ? Color.ink : Color.wash, in: Circle())
+                }.buttonStyle(Bare()).accessibilityLabel(playing ? "Stop \(title)" : "Hear \(title)")
+            }
+            VStack(alignment: .leading, spacing: 2) { Text(title).font(on ? .strong : .body2).tracking(-0.2).foregroundStyle(Color.ink).lineLimit(1); Text(about).font(.small).foregroundStyle(Color.quiet).lineLimit(1) }.layoutPriority(1)
+            Spacer(minLength: 4)
+            if !shape.isEmpty { SoundShape(bars: shape, moving: playing, on: on || playing).frame(width: 64, height: 26) }
+            Group {
+                if on { HStack(spacing: 7) { Dot(.here); Text("In use").font(.small).foregroundStyle(Color.ink) }.frame(minWidth: 62, alignment: .trailing) }
+                else { Button(verb, action: use).font(.smallStrong).foregroundStyle(Color.ink).padding(.horizontal, 14).frame(minHeight: 34).background(Color.wash, in: Capsule()).buttonStyle(Bare()).frame(minWidth: 62, minHeight: 44, alignment: .trailing).accessibilityLabel("\(verb) \(title)").accessibilityIdentifier("use-\(title)") }
+            }.fixedSize()
+        }.frame(minHeight: 70).hair().accessibilityElement(children: .contain)
+    }
+}
+/// How something sounds, as fine lines: a few seconds of the piece itself, or a made-up pattern for a voice.
+struct SoundShape: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    let bars: [Double]; var moving = false, on = false
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: !moving || still)) { t in
+            Canvas { c, s in
+                let n = bars.count, step = s.width / CGFloat(n), now = t.date.timeIntervalSinceReferenceDate
+                for (i, b) in bars.enumerated() {
+                    let v = moving && !still ? b * (0.72 + 0.28 * sin(now * 7 + Double(i) * 0.9)) : b, h = max(2, s.height * v)
+                    c.fill(Path(roundedRect: CGRect(x: CGFloat(i) * step, y: (s.height - h) / 2, width: 1.6, height: h), cornerRadius: 0.8), with: .color(on ? .ink : .faint.opacity(0.7)))
+                }
+            }
+        }.accessibilityHidden(true)
+    }
+    static func voice(_ id: String) -> [Double] {
+        var x = id.utf8.reduce(UInt64(1469598103934665603)) { ($0 ^ UInt64($1)) &* 1099511628211 }
+        return (0..<20).map { i in x = x &* 6364136223846793005 &+ 1442695040888963407; let r = Double(x >> 40 & 1023) / 1023; return i % 7 == 6 ? 0.12 : 0.25 + 0.7 * r * (0.6 + 0.4 * sin(Double(i) * 0.7)) }
+    }
+    static let tunes: [String: [Double]] = [
+        "window": [0.41, 0.62, 0.62, 0.82, 1.0, 0.76, 0.86, 0.66, 0.4, 0.24, 0.2, 0.4, 0.6, 0.46, 0.42, 0.46, 0.8, 0.82, 0.85, 0.59, 0.36, 0.2, 0.21, 0.7],
+        "kitchen": [0.27, 0.22, 0.25, 0.35, 0.68, 0.68, 0.57, 0.47, 0.75, 0.53, 0.62, 0.48, 0.37, 0.31, 0.64, 0.65, 0.9, 1.0, 0.54, 0.38, 0.25, 0.22, 0.2, 0.93],
+        "walking": [0.96, 0.56, 0.2, 0.26, 0.67, 0.78, 0.75, 0.82, 0.5, 0.78, 0.52, 0.65, 0.63, 0.81, 0.69, 0.45, 0.75, 0.53, 0.51, 0.62, 0.83, 0.65, 0.47, 1.0],
+        "morning": [0.49, 0.63, 0.57, 0.46, 0.26, 0.29, 0.33, 0.3, 0.2, 0.79, 0.72, 0.88, 1.0, 0.88, 0.55, 0.46, 0.36, 0.78, 0.83, 0.89, 0.56, 0.71, 0.72, 0.56],
+        "saturday": [0.25, 0.73, 1.0, 0.93, 0.88, 0.86, 0.53, 0.74, 0.91, 0.56, 0.68, 0.77, 0.6, 0.63, 0.62, 0.52, 0.52, 0.41, 0.46, 0.57, 0.42, 0.51, 0.38, 0.2],
+        "ridge": [0.82, 0.5, 0.5, 0.58, 0.64, 0.77, 0.74, 0.54, 0.47, 0.57, 0.45, 0.32, 0.59, 1.0, 0.86, 0.63, 0.43, 0.57, 0.88, 0.71, 0.2, 0.66, 0.53, 0.92],
+    ]
+}
+
 struct MusicScreen: View {
     @Environment(Studio.self) private var studio
     let film: Film
     @State private var player: AVAudioPlayer?
     @State private var files = false
     @State private var trouble = false
+    @State private var heard: String?
     static func name(_ f: Film) -> String { switch f.music?.source { case .tune(let id)?: Tunes.named(id)?.name ?? "Music"; case .file(_, let n)?: n; case nil: "None" } }
     var body: some View {
         Page("Music") {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: "How should it feel?", two: "Tap to listen.", size: .big).padding(.top, 8).padding(.bottom, 12)
-                ForEach(Tunes.all) { t in Pick(t.name, t.feels, on: film.music?.source == .tune(t.id)) { put(.tune(t.id), "Play “\(t.name)”"); if let u = Files.music(t.id) { hear(u) } }.accessibilityIdentifier("tune-\(t.id)") }
-                if case .file(let n, let name)? = film.music?.source { Pick(name, "Your own music", on: true) { if let u = Files(shelf: studio.shelf, film: film.id).url(n) { hear(u) } } }
-                Pick("No music", on: film.music == nil) { player?.stop(); studio.change(film.id, "Take the music out") { $0.music = nil } }
+                Headline(one: "How should it feel?", two: "Press play to hear one.", size: .big).padding(.top, 8).padding(.bottom, 12)
+                ForEach(Tunes.all) { t in
+                    SoundRow(t.name, t.feels, shape: SoundShape.tunes[t.id] ?? [], on: film.music?.source == .tune(t.id), playing: heard == t.id) { if let u = Files.music(t.id) { hear(u, t.id) } } use: { put(.tune(t.id), "Play “\(t.name)”") }.accessibilityIdentifier("tune-\(t.id)")
+                }
+                if case .file(let n, let name)? = film.music?.source { SoundRow(name, "Your own music", shape: SoundShape.voice(n), on: true, playing: heard == n) { if let u = Files(shelf: studio.shelf, film: film.id).url(n) { hear(u, n) } } use: {} }
+                SoundRow("No music", "Only the voice and the sounds", icon: "speaker.slash", on: film.music == nil) {} use: { player?.stop(); heard = nil; studio.change(film.id, "Take the music out") { $0.music = nil } }
                 Row("Use your own music") { files = true }.accessibilityIdentifier("own-music")
                 if let m = film.music {
                     Section2("How loud"); Ruler(value: Binding(get: { m.volume }, set: { v in player?.volume = Float(v); studio.change(film.id, "Change how loud the music is") { $0.music?.volume = v } }), range: 0.05...1, step: 0.05, ends: ("Soft", "Loud"), name: "Loudness", say: { "\(Int($0 * 100)) percent" })
@@ -213,11 +279,16 @@ struct MusicScreen: View {
                 Aside("The six pieces were made for Stillway. You can use them in any film, anywhere. For your own music, make sure you’re allowed to use it before you post.").padding(.top, 20)
             }.sides()
         }.onDisappear { player?.stop() }
-        .fileImporter(isPresented: $files, allowedContentTypes: [.audio]) { r in if case .success(let u) = r { if let n = AudioIn.copy(u, film.id, studio.shelf) { put(.file(n, name: u.deletingPathExtension().lastPathComponent), "Use your own music"); if let f = Files(shelf: studio.shelf, film: film.id).url(n) { hear(f) } } else { trouble = true } } }
+        .fileImporter(isPresented: $files, allowedContentTypes: [.audio]) { r in if case .success(let u) = r { if let n = AudioIn.copy(u, film.id, studio.shelf) { put(.file(n, name: u.deletingPathExtension().lastPathComponent), "Use your own music"); if let f = Files(shelf: studio.shelf, film: film.id).url(n) { hear(f, n) } } else { trouble = true } } }
         .alert("That file couldn’t be played.", isPresented: $trouble) { Button("OK") {} } message: { Text("Songs bought or streamed in the Music app are protected. MP3, M4A and WAV files work.") }
     }
     func put(_ s: Music.Source, _ what: String) { studio.change(film.id, what) { $0.music = Music(s, volume: $0.music?.volume ?? 0.6, stepsBack: $0.music?.stepsBack ?? true) } }
-    func hear(_ u: URL) { guard !Demo.still else { return }; player = try? AVAudioPlayer(contentsOf: u); player?.volume = Float(film.music?.volume ?? 0.6); player?.play() }
+    func hear(_ u: URL, _ id: String) {
+        guard !Demo.still else { return }
+        player?.stop(); if heard == id { heard = nil; return }
+        player = try? AVAudioPlayer(contentsOf: u); player?.volume = Float(film.music?.volume ?? 0.6); player?.play(); heard = id
+        Task { while heard == id, player?.isPlaying == true { try? await Task.sleep(for: .milliseconds(250)) }; if heard == id { heard = nil } }
+    }
 }
 
 struct CaptionsScreen: View {
