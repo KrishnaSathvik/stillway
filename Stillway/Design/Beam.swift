@@ -35,11 +35,11 @@ extension Looks {
 /// The scene as it shows in lists: its photo, or an empty place waiting for one.
 struct SceneCard: View {
     let scene: Scene, film: Film
-    var most: CGFloat = 500, corner: CGFloat = 6, plus = true
+    var most: CGFloat = 500, corner: CGFloat = 6, plus = true, tells = false
     var body: some View {
         if let p = scene.picture { Photo(picture: p, film: film.id, frame: scene.frame, look: scene.look ?? film.look, most: most, corner: corner, at: scene.clipStart) }
         else if scene.wanted?.picture == true { Glow().clipShape(RoundedRectangle(cornerRadius: corner)) }
-        else { RoundedRectangle(cornerRadius: corner).fill(Color.paper).overlay(RoundedRectangle(cornerRadius: corner).strokeBorder(Color.line, lineWidth: 1)).overlay { if plus { Icon("plus", 17, .light).foregroundStyle(Color.quiet) } } }
+        else { RoundedRectangle(cornerRadius: corner).fill(Color.paper).overlay(RoundedRectangle(cornerRadius: corner).strokeBorder(Color.line, lineWidth: 1)).overlay(alignment: .bottomLeading) { if tells, !scene.see.isEmpty { Text(scene.see).font(.tiny).foregroundStyle(Color.quiet).lineLimit(6).multilineTextAlignment(.leading).padding(10) } }.overlay(alignment: tells ? .topLeading : .center) { if plus { Icon("plus", 17, .light).foregroundStyle(Color.quiet).padding(tells ? 11 : 0) } } }
     }
 }
 

@@ -4,12 +4,14 @@ import SwiftUI
 /// States for tests and for taking pictures of the app. In the app people get, all of this is empty.
 @MainActor enum Demo {
     static var still = false, saved = false, denied = false
+    /// Stops the making after this many scenes, so it can be looked at.
+    static var hold: Int?
     static var typed = "", asked = "", searched = ""
 
     #if DEBUG
     static func prepare(_ studio: Studio, _ name: String, open: String?) {
         let d = UserDefaults.standard, does = Set(name.split(separator: ",").map(String.init))
-        still = d.bool(forKey: "swStill"); saved = does.contains("saved"); denied = does.contains("denied")
+        still = d.bool(forKey: "swStill"); saved = does.contains("saved"); denied = does.contains("denied"); hold = does.contains("hold") ? 5 : nil
         typed = d.string(forKey: "swTyped") ?? ""; asked = d.string(forKey: "swAsk") ?? ""; searched = d.string(forKey: "swSearch") ?? ""
         Recorder.pretend = d.bool(forKey: "swPretend")
         if does.contains("films") { films(studio, from: d.string(forKey: "swFiles")) }

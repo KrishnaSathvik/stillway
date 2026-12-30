@@ -17,12 +17,12 @@ struct Welcome: View {
                 Text("Your photos, clips and voice become a film you can keep changing. It all happens on your iPhone.").font(.body2).foregroundStyle(Color.quiet).lineSpacing(3).padding(.top, 14).fixedSize(horizontal: false, vertical: true)
                 Button { studio.prefs.welcomed = true } label: { HStack(spacing: 10) { Text("Make a film"); Icon("arrow.right", 16, .medium) } }.buttonStyle(Lamp()).padding(.top, 26).frame(maxWidth: .infinity).accessibilityIdentifier("start")
                 ZStack(alignment: .top) {
-                    Cone(slope: slope, warm: 150, on: lit ? 1 : 0)
+                    Cone(slope: slope, warm: 176, on: lit ? 1 : 0)
                     ForEach(Array(shots.enumerated()).reversed(), id: \.offset) { i, s in
-                        let y = CGFloat([34, 92, 172][i]), h = [84, 116, 400][i], ww = i == 2 ? w : 2 * slope * y
+                        let y = CGFloat([34, 92, 172][i]), h = [84, 116, 560][i], ww = i == 2 ? w : 2 * slope * y
                         Photo(picture: Example.film().scenes[s.0].picture, film: Example.id, most: 1000).frame(width: ww, height: CGFloat(h)).offset(y: y).opacity(lit ? 1 : 0).animation(still ? nil : .smooth(duration: 0.7).delay(0.25 + Double(i) * 0.14), value: lit)
                     }
-                }.frame(width: w).frame(maxHeight: .infinity, alignment: .top).padding(.horizontal, -20).clipped()
+                }.frame(width: w).frame(maxHeight: .infinity, alignment: .top).clipped().padding(.horizontal, -20).ignoresSafeArea(edges: .bottom)
             }.sides()
             .overlay(alignment: .bottom) {
                 Button { watching = true } label: { HStack(spacing: 9) { Image(systemName: "play.fill").font(.system(size: 12)); Text("Watch an example") } }.buttonStyle(Glass()).padding(.bottom, 16).accessibilityIdentifier("example")

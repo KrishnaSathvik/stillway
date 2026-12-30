@@ -16,6 +16,9 @@ final class WalkTests: XCTestCase {
         open("-swOpen", "welcome")
         tap("start"); write("idea", "A film about my grandfather’s radio shop"); tap("plan")
         it("plan-headline"); tap("words-only")
+        // No words yet, so the questions come first.
+        write("answer", "He could fix anything with a piece of wire."); for _ in 0..<8 { tap("next") }
+        it("plan-headline"); tap("words-only")
         it("strip", 60); says("of")
         tap("save"); tap("save-photos")
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard"); let ok = ask.buttons.matching(NSPredicate(format: "label IN {'Allow', 'OK', 'Add Photos Only', 'Allow Add Photos Only'}")).firstMatch; if ok.waitForExistence(timeout: 6) { ok.tap() }

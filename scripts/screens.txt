@@ -4,7 +4,7 @@
 03-home-new | 5 | -swOpen home
 04-plan | 5 | -swOpen plan:new
 05-plan-photos | 5 | -swOpen plan
-06-making | 3 | -swOpen making:new
+06-making | 5 | -swOpen making -swDemo hold
 07-film | 9 | -swOpen film
 08-film-asked | 10 | -swOpen film -swAsk "make the college memories warmer"
 09-save | 7 | -swOpen save

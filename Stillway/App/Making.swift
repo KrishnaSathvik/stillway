@@ -57,12 +57,13 @@ import SwiftUI
         let order = film.scenes.map(\.id).filter { steps[$0] != nil }
         for sid in order {
             if Task.isCancelled { return }
+            if let h = Demo.hold, doneCount >= h { steps[sid] = .working; if let s = studio[id]?[sid] { now = "Reading “\(s.name)”" }; try? await Task.sleep(for: .seconds(600)); return }
             steps[sid] = .working
             let began = Date()
             do {
                 if let s = studio[id]?[sid], needsPicture(s) { try await picture(sid) }
                 if let f = studio[id], let s = f[sid], needsVoice(s, f) { now = "Reading “\(s.name)”"; try await voice(sid) }
-                else if let s = studio[id]?[sid] { now = "Placing “\(s.name)”" }
+                else if let s = studio[id]?[sid] { now = "Adding “\(s.name)”" }
                 // Quick enough to enjoy, slow enough to see which scene it was.
                 let took = Date().timeIntervalSince(began)
                 if slow, took < 0.35 { try await Task.sleep(for: .seconds(0.35 - took)) }

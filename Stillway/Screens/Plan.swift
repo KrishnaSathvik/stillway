@@ -25,7 +25,7 @@ struct PlanScreen: View {
     var body: some View {
         Page(film.title, back: { studio.path.removeLast(studio.path.count) }) {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: "\(Say.count(film.scenes.count, "scene")), \(Say.length(length)).", two: quote.isFree ? "Free to make." : "\(Say.money(quote.total)) to make.", size: .big).padding(.top, 8).accessibilityIdentifier("plan-headline")
+                Headline(one: "\(Say.count(film.scenes.count, "scene")), \(Say.spelled(length)).", two: quote.isFree ? "Free to make." : "\(Say.money(quote.total)) to make.", size: .big).padding(.top, 8).accessibilityIdentifier("plan-headline")
                 if !film.story.isEmpty { Button { sheet = .story } label: { Text(film.story).font(.body2).foregroundStyle(Color.quiet).lineSpacing(3).lineLimit(3).multilineTextAlignment(.leading) }.buttonStyle(Bare()).padding(.top, 12).accessibilityHint("Opens the story to change it") }
             }.sides()
             fan.padding(.top, 20)
@@ -65,7 +65,7 @@ struct PlanScreen: View {
                     ForEach(Array(film.scenes.enumerated()), id: \.element.id) { i, s in
                         Button { studio.go(.scene(film.id, s.id)) } label: {
                             VStack(alignment: .leading, spacing: 9) {
-                                SceneCard(scene: s, film: film).frame(width: ws[i], height: 196)
+                                SceneCard(scene: s, film: film, tells: true).frame(width: ws[i], height: 196)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(s.name).font(.small).foregroundStyle(Color.ink).lineLimit(1)
                                     Text(price(s)).font(.tiny).monospacedDigit().foregroundStyle(Color.quiet)
@@ -86,6 +86,8 @@ struct PlanScreen: View {
         else { Button(quote.isFree ? "Make the film" : "Make the film for \(Say.money(quote.total))") { make() }.buttonStyle(Lamp()).accessibilityIdentifier("make") }
     }
 
+    /// A film of words needs some. Without any, the questions come first.
+    func words() { if film.scenes.contains(where: \.hasWords) { make() } else { studio.go(.answer(film.id, 0)) } }
     func make() {
         if !quote.isFree { sheet = .send; return }
         studio.making(film.id).forget(); studio.go(.making(film.id))
@@ -110,7 +112,7 @@ struct PlanScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             if !empty.isEmpty {
                 HStack(spacing: 6) {
-                    Button("Make it with words only") { make() }.buttonStyle(Words(color: .quiet)).accessibilityIdentifier("words-only")
+                    Button("Make it with words only") { words() }.buttonStyle(Words(color: .quiet)).accessibilityIdentifier("words-only")
                     if studio.painter == nil { Spacer(); Button("No photos?") { sheet = .pictures }.buttonStyle(Words(color: .quiet)).accessibilityIdentifier("no-photos") }
                 }.padding(.bottom, 6)
             }

@@ -129,7 +129,7 @@ struct Page<Content: View, Trail: View, Foot: View>: View {
         ScrollView { VStack(alignment: .leading, spacing: 0) { content }.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 28) }
             .scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .top, spacing: 0) { Top(title: title, back: back ?? { dismiss() }) { trail } }
-            .safeAreaInset(edge: .bottom, spacing: 0) { if Foot.self != EmptyView.self { foot.sides().padding(.top, 12).padding(.bottom, 10).frame(maxWidth: .infinity).background(alignment: .top) { LinearGradient(colors: [.paper.opacity(0), .paper, .paper], startPoint: .top, endPoint: .bottom).padding(.top, -18).ignoresSafeArea() } } }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if Foot.self != EmptyView.self { foot.sides().padding(.top, 10).padding(.bottom, 10).frame(maxWidth: .infinity).background { VStack(spacing: 0) { LinearGradient(colors: [.paper.opacity(0), .paper], startPoint: .top, endPoint: .bottom).frame(height: 26); Color.paper }.padding(.top, -26).ignoresSafeArea(edges: .bottom) } } }
             .background(Color.paper).toolbar(.hidden, for: .navigationBar)
     }
 }
@@ -142,7 +142,7 @@ struct Top<Trail: View>: View {
             Text(title).font(.strong).tracking(-0.2).lineLimit(1)
             Spacer(minLength: 12)
             trail
-        }.foregroundStyle(Color.ink).frame(height: 50).sides().background(Color.paper.opacity(0.97))
+        }.foregroundStyle(Color.ink).frame(height: 52).sides().background(Color.paper.opacity(0.97))
     }
 }
 

@@ -19,7 +19,7 @@ struct Home: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Headline(one: "What’s your next film?", two: "One sentence is enough.").padding(.top, 14)
+                    Headline(one: "What’s your next film?", two: "One sentence is enough.").minimumScaleFactor(0.8).padding(.top, 14)
                     box.padding(.top, 20).id("box")
                     choices.padding(.top, 2)
                     lamp.padding(.top, 14)
@@ -96,7 +96,7 @@ struct Home: View {
     var stack: some View {
         let films = Array(studio.live.prefix(3))
         return GeometryReader { g in
-            let w = g.size.width, tops: [CGFloat] = films.count >= 3 ? [40, 86, 150, 238] : films.count == 2 ? [44, 104, 188] : [50, 132], last = tops[films.count], slope = w / 2 / last
+            let w = g.size.width, tops: [CGFloat] = films.count >= 3 ? [52, 100, 164, 246] : films.count == 2 ? [50, 112, 192] : [54, 136], last = tops[films.count], slope = w / 2 / last
             ZStack(alignment: .top) {
                 Cone(slope: slope, warm: tops[0] + 6, on: lit * (ready ? 1 : 0.55)).frame(height: last)
                 ForEach(Array(films.reversed().enumerated()).reversed(), id: \.element.id) { i, f in
@@ -109,14 +109,14 @@ struct Home: View {
                     }.buttonStyle(Bare()).offset(y: y).accessibilityLabel("\(f.title). \(Caption.state(f))").accessibilityIdentifier("film-\(i)")
                 }
                 Button { typing = true } label: {
-                    Glow().overlay(alignment: .topLeading) { Text("Your next\nfilm").font(.small).foregroundStyle(.white).padding(9) }.frame(width: 2 * slope * tops[0], height: tops[1] - tops[0] + 16).clipShape(RoundedRectangle(cornerRadius: 6)).opacity(lit)
+                    Glow().overlay(alignment: .topLeading) { Text("Your next\nfilm").font(.tiny).lineLimit(2).minimumScaleFactor(0.7).fixedSize().foregroundStyle(.white).padding(9) }.frame(width: 2 * slope * tops[0], height: tops[1] - tops[0] + 16).clipShape(RoundedRectangle(cornerRadius: 6)).opacity(lit)
                 }.buttonStyle(Bare()).offset(y: tops[0]).accessibilityHidden(true)
                 if !films.isEmpty {
                     Button { studio.go(.films) } label: { HStack(spacing: 6) { Text("All films"); Icon("arrow.right", 13) }.font(.body2).foregroundStyle(Color.quiet).frame(minHeight: 44) }.buttonStyle(Bare())
                         .frame(maxWidth: .infinity, alignment: .trailing).offset(y: last + w * 0.72 + 1).accessibilityIdentifier("all-films")
                 }
             }
-        }.frame(height: (films.count >= 3 ? 238 : films.count == 2 ? 188 : 132) + 353 * 0.72 + 70)
+        }.frame(height: (films.count >= 3 ? 246 : films.count == 2 ? 192 : 136) + 353 * 0.72 + 70)
     }
 }
 

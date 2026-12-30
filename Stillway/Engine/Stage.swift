@@ -81,7 +81,11 @@ final class Stage: @unchecked Sendable {
         if let pic = s.picture, let raw = source(i, pic, clip) {
             out = placed(raw, s, pic, p)
             out = Looks.apply(s.look ?? film.look, s.look == nil ? film.lookAmount : 1, to: out)
-        } else { out = words(s) }
+        } else {
+            out = words(s)
+            // The film's title comes first, then the scene's own words.
+            if i == 0, let o = film.opening, o.overPicture, t < o.length { out = fade(paper, out, ease((t - o.length + 0.5) / 0.5)) }
+        }
         if let text = s.text, !text.text.trimmed.isEmpty {
             let a = band(t - slot.start, 0.3, slot.length + tail, 0.4)
             out = over(alpha(label(text), a), out)

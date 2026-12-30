@@ -18,6 +18,7 @@ struct FilmScreen: View {
     @State private var full = false
     @State private var sheet: Ask?
     @State private var keyboard = false
+    @State private var lamp: CGFloat = 150
     @FocusState private var typing: Bool
     enum Ask: Identifiable { case name, send(Film, Quote); var id: String { switch self { case .name: "name"; case .send: "send" } } }
 
@@ -74,7 +75,7 @@ struct FilmScreen: View {
         }
     }
     /// Sizes for this phone, with or without the keyboard.
-    struct Plan { let w: CGFloat, ph: CGFloat, pw: CGFloat, gap: CGFloat, sh: CGFloat }
+    struct Plan { let w: CGFloat, ph: CGFloat, pw: CGFloat, gap: CGFloat, sh: CGFloat; var top: CGFloat = 8 }
     func plan(_ size: CGSize) -> Plan {
         let w = size.width - 40, ratio = CGFloat(film.shape.ratio)
         let most: CGFloat = keyboard ? min(168, size.height * 0.36) : size.height * (ratio < 1 ? 0.5 : 0.46)
@@ -83,14 +84,13 @@ struct FilmScreen: View {
     }
     var table: some View { GeometryReader { g in laid(plan(g.size), g.size) } }
     func laid(_ m: Plan, _ size: CGSize) -> some View {
-        let strip = Strip(timing: timing, width: m.w), below = m.ph + m.gap
+        let strip = Strip(timing: timing, width: m.w), below = m.top + m.ph + m.gap
         return ZStack(alignment: .top) {
             VStack(spacing: 0) {
                 screen.frame(width: m.pw, height: m.ph)
                 scenes(strip, m.sh).padding(.top, m.gap).frame(width: m.w, height: m.gap + m.sh, alignment: .topLeading)
-                if !keyboard { under(strip).padding(.top, 9) }
-                Spacer(minLength: 0)
-            }.frame(maxWidth: .infinity)
+                if !keyboard { under(strip).padding(.top, 9) } else { Spacer(minLength: 0) }
+            }.padding(.top, m.top).frame(maxWidth: .infinity)
             wedge(m, strip)
             head(strip, y: below, h: m.sh)
             rays(m, strip, size)
@@ -98,14 +98,14 @@ struct FilmScreen: View {
     }
     @ViewBuilder func wedge(_ m: Plan, _ strip: Strip) -> some View {
         if let id = player.scene, let r = strip.frame(id) {
-            Wedge(top: CGRect(x: 20 + (m.w - m.pw) / 2, y: 0, width: m.pw, height: m.ph), x0: 20 + r.minX, x1: 20 + r.maxX, y: m.ph + m.gap).animation(still ? nil : .smooth(duration: 0.3), value: id)
+            Wedge(top: CGRect(x: 20 + (m.w - m.pw) / 2, y: m.top, width: m.pw, height: m.ph), x0: 20 + r.minX, x1: 20 + r.maxX, y: m.top + m.ph + m.gap).animation(still ? nil : .smooth(duration: 0.3), value: id)
         }
     }
     @ViewBuilder func rays(_ m: Plan, _ strip: Strip, _ size: CGSize) -> some View {
         if let p = proposal, !p.scenes.isEmpty {
-            let y = m.ph + m.gap + m.sh + 11
+            let y = m.top + m.ph + m.gap + m.sh + 11
             let to: [CGPoint] = p.scenes.compactMap { id in strip.frame(id).map { CGPoint(x: 20 + $0.midX, y: y) } }
-            Rays(from: CGPoint(x: size.width - 94, y: size.height + 6), to: to, up: true, grown: grown, spread: 70)
+            Rays(from: CGPoint(x: size.width - 24 - lamp / 2, y: size.height + 13), to: to, up: true, grown: grown, spread: min(90, lamp * 0.5)).padding(.bottom, -20)
         }
     }
 
@@ -157,6 +157,13 @@ struct FilmScreen: View {
                     Spacer()
                     Text("\(Say.clock(player.time)) of \(Say.clock(timing.length))").font(.small).monospacedDigit().foregroundStyle(Color.quiet)
                 }.sides()
+                // What is said at this moment, as large as the page allows.
+                if let id = player.scene, let x = film[id] {
+                    Text(x.hasWords ? x.words : "Nothing is said here.").titled().foregroundStyle(x.hasWords ? Color.ink : Color.faint).lineSpacing(3).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6).sides().id(id).transition(.opacity).accessibilityIdentifier("said-now")
+                }
+                Spacer(minLength: 12)
+                if let told { changed(told) } else if film.stage == .made, !owed.isFree { waits }
                 ScrollView(.horizontal) {
                     HStack(spacing: 24) {
                         ForEach([("Voice", Route.narrator(film.id)), ("Words", .words(film.id)), ("Music", .music(film.id)), ("Captions", .captions(film.id)), ("Colors", .colors(film.id)), ("Titles", .titles(film.id)), ("Order", .order(film.id))], id: \.0) { n, r in
@@ -164,8 +171,7 @@ struct FilmScreen: View {
                         }
                     }.sides()
                 }.scrollIndicators(.hidden).buttonStyle(Bare()).hair(.top)
-                if let told { changed(told) } else if film.stage == .made, !owed.isFree { waits }
-            }
+            }.animation(still ? nil : .easeOut(duration: 0.25), value: player.scene)
         }
     }
     /// Something a service still has to make. It waits until the price is accepted.
@@ -189,18 +195,19 @@ struct FilmScreen: View {
 
     // MARK: The box
 
+    /// The lamp sits on top of what was written, so its light has a clear way up to the scenes.
     var ask: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let line { Text(line).font(.small).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 24).padding(.bottom, 9).accessibilityIdentifier("answer-line") }
-            else if typing, text.isEmpty {
+            if typing, text.isEmpty {
                 ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(ideas, id: \.self) { i in Button(i) { text = i }.buttonStyle(Tag()) } }.padding(.horizontal, 20) }.scrollIndicators(.hidden).padding(.bottom, 10)
             }
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: 0) {
+                if hasLamp { Button { act() } label: { if busy || thinking { HStack(spacing: 9) { ProgressView().tint(.paper); Text(thinking ? "Thinking" : "Changing") } } else { Text(lampWords) } }.buttonStyle(Lamp()).disabled(busy || thinking).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lamp = $0 }.padding([.top, .horizontal], 4).transition(.scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity)).accessibilityIdentifier("change") }
                 TextField("", text: $text, prompt: Text("Ask for a change").foregroundStyle(Color.faint), axis: .vertical).font(.lead).tracking(-0.3).lineLimit(1...3).tint(.change).focused($typing).submitLabel(.done).padding(.horizontal, 20).padding(.vertical, 15).accessibilityIdentifier("ask")
                     .onChange(of: text) { if $1.contains("\n") { text = $1.replacingOccurrences(of: "\n", with: ""); act() } }
-                if hasLamp { Button { act() } label: { if busy || thinking { HStack(spacing: 9) { ProgressView().tint(.paper); Text(thinking ? "Thinking" : "Changing") } } else { Text(lampWords) } }.buttonStyle(Lamp()).disabled(busy || thinking).padding(4).transition(.scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity)).accessibilityIdentifier("change") }
-            }.frame(maxWidth: .infinity, alignment: .leading).background(Color.paper, in: RoundedRectangle(cornerRadius: 28)).overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(typing ? Color.quiet : Color.line, lineWidth: 1)).padding(.horizontal, 20)
-        }.padding(.top, 8).padding(.bottom, 10).background(Color.paper.ignoresSafeArea()).animation(still ? nil : .smooth(duration: 0.25), value: hasLamp)
+            }.frame(maxWidth: .infinity, alignment: .leading).overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(typing ? Color.quiet : Color.line, lineWidth: 1).allowsHitTesting(false)).padding(.horizontal, 20)
+            if let line { Text(line).font(.small).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 24).padding(.top, 9).accessibilityIdentifier("answer-line") }
+        }.padding(.top, 8).padding(.bottom, 10).animation(still ? nil : .smooth(duration: 0.25), value: hasLamp)
     }
     var ideas: [String] {
         let l = timing.length

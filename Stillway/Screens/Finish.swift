@@ -13,6 +13,7 @@ struct SaveScreen: View {
     @State private var file: URL?
     @State private var share = false
     @State private var move = false
+    @State private var place = "Photos"
     enum Stage2: Equatable { case ready, saving(Bool), saved, denied, trouble(String) }
     var shown: Film { var f = film; f.shape = shape; return f }
     var quality: FilmMaker.Quality { studio.prefs.quality }
@@ -31,14 +32,14 @@ struct SaveScreen: View {
         .onAppear { shape = film.shape; if Demo.saved { state = .saved } }
         .onDisappear { job?.cancel(); UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $share) { if let file { ShareSheet(items: [file]).presentationDetents([.medium, .large]) } }
-        .fileMover(isPresented: $move, file: file) { if case .success = $0 { file = nil; state = .saved } }
+        .fileMover(isPresented: $move, file: file) { if case .success = $0 { file = nil; place = "Files"; state = .saved } }
     }
     var saving: Bool { if case .saving = state { true } else { false } }
     var head: (String, String) {
         switch state {
         case .ready, .denied: ("Keep it.", "\(Say.length(Timing(film).length).capitalizedFirst), \(size).")
         case .saving: ("Saving.", "Keep Stillway open.")
-        case .saved: ("Saved.", "It’s in your Photos.")
+        case .saved: ("Saved.", "It’s in your \(place).")
         case .trouble: ("That didn’t work.", "Your film is safe.")
         }
     }
@@ -56,8 +57,9 @@ struct SaveScreen: View {
                 ForEach(Shape.allCases) { s in Button { shape = s; UISelectionFeedbackGenerator().selectionChanged() } label: { VStack(spacing: 7) { ShapeMark(shape: s, on: shape == s).frame(width: 38, height: 38); Text(s.name).font(shape == s ? .smallStrong : .small).foregroundStyle(shape == s ? Color.ink : Color.quiet); Dot(.here, 5).opacity(shape == s ? 1 : 0) }.frame(maxWidth: .infinity).contentShape(Rectangle()) }.buttonStyle(Bare()).accessibilityLabel("\(s.name), for \(s.good)").accessibilityAddTraits(shape == s ? .isSelected : []).accessibilityIdentifier("save-\(s.rawValue)") }
             }.padding(.vertical, 8)
             Section2("Quality")
-            ForEach(FilmMaker.Quality.allCases) { q in Pick(q.name, q.about, on: quality == q) { studio.prefs.quality = q } }
-            Row("Check it over first", { let n = Checker.look(film).count; return n == 0 ? nil : Say.number(n, "thing") }()) { studio.go(.check(film.id)) }.padding(.top, 18)
+            Three(FilmMaker.Quality.allCases, name: \.name, on: $studio.prefs.quality).padding(.top, 4)
+            Aside("\(quality.about)").padding(.top, 2)
+            Row("Check it over", { let n = Checker.look(film).count; return n == 0 ? nil : Say.number(n, "thing") }()) { studio.go(.check(film.id)) }.padding(.top, 18)
         }
     }
     var after: some View {
@@ -96,7 +98,7 @@ struct SaveScreen: View {
         Task {
             let ok = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
             guard ok == .authorized || ok == .limited, !Demo.denied else { state = .denied; return }
-            write { u in try await PHPhotoLibrary.shared().performChanges { PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: u, options: nil) }; state = .saved; UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            write { u in try await PHPhotoLibrary.shared().performChanges { PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: u, options: nil) }; place = "Photos"; state = .saved; UINotificationFeedbackGenerator().notificationOccurred(.success) }
         }
     }
     func get(_ then: @escaping () -> Void) { if state == .saved, file != nil { then(); return }; write { _ in state = .ready; then() } }

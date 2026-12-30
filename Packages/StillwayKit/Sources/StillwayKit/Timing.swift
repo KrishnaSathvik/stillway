@@ -147,6 +147,12 @@ public enum Say {
 
     static let small = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
     /// "Twelve scenes", "1 scene" as "One scene", "24 scenes"
+    /// For headlines: "one minute", "three minutes", and the plain length otherwise.
+    public static func spelled(_ s: Double) -> String {
+        let l = length(s), p = l.split(separator: " ")
+        guard p.count == 2, let n = Int(p[0]), n < small.count, n > 0 else { return l }
+        return "\(small[n].lowercased()) \(p[1])"
+    }
     public static func count(_ n: Int, _ one: String, _ many: String? = nil) -> String {
         "\(n < small.count ? small[max(n, 0)] : "\(n)") \(n == 1 ? one : many ?? one + "s")"
     }
