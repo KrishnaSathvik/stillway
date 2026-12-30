@@ -9,6 +9,8 @@ extension Color {
         return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? c(d) : c(l) })
     }
     static let paper = two(0xFFFFFF, 0x0E0F10)
+    /// Sheets lie on top, so in the dark they're a little lighter.
+    static let sheet = two(0xFFFFFF, 0x191A1D)
     static let ink = two(0x0E0F10, 0xF5F5F4)
     /// Second line: quieter, still easy to read.
     static let quiet = two(0x63676B, 0xADB1B5)
@@ -162,7 +164,7 @@ struct Sheet<Content: View>: View {
                 }.padding(.top, 26).padding(.bottom, 14)
                 content
             }.sides().padding(.bottom, 14).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        }.scrollBounceBehavior(.basedOnSize).background(Color.paper).presentationDetents([.height(min(height + 20, 760))]).presentationCornerRadius(28).presentationBackground(Color.paper).presentationDragIndicator(.hidden)
+        }.scrollBounceBehavior(.basedOnSize).background(Color.sheet).presentationDetents([.height(min(height + 20, 760))]).presentationCornerRadius(28).presentationBackground(Color.sheet).presentationDragIndicator(.hidden)
     }
 }
 

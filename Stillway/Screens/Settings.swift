@@ -177,7 +177,7 @@ struct PrivacyScreen: View {
         let ok = ServiceID.allCases.filter { studio.prefs.words[$0.rawValue] != nil }
         Page("Privacy") {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: "It stays on your iPhone.", two: "Your photos, your voice, your films.", size: .big).padding(.top, 8)
+                Headline(one: ok.isEmpty ? "It stays on your iPhone." : "You choose what leaves.", two: ok.isEmpty ? "Your photos, your voice, your films." : "Everything else stays on your iPhone.", size: .big).padding(.top, 8)
                 Text("There’s no account, and nobody is counting what you do. Stillway has no server of its own. Photos you add are copied without the place they were taken.").font(.body2).lineSpacing(4).foregroundStyle(Color.quiet).padding(.top, 14)
                 if ok.isEmpty { HStack(spacing: 8) { Dot(.done); Text("Nothing leaves this iPhone.").font(.body2) }.padding(.top, 20) }
                 else {

@@ -174,7 +174,7 @@ final class Stage: @unchecked Sendable {
     }
 
     func caption(_ line: CaptionLine, at t: Double, over base: CIImage) -> CIImage {
-        let c = film.captions, big = unit * (c.size == .small ? 0.048 : c.size == .medium ? 0.062 : 0.08)
+        let c = film.captions, big = unit * (c.size == .small ? 0.048 : c.size == .medium ? 0.062 : 0.08) * (size.height > size.width * 1.1 ? 1.3 : 1) // tall films are watched small, on a phone
         var under = base
         if c.style != .box, c.place != .middle {
             let g = CIFilter.linearGradient(), h = size.height
@@ -245,11 +245,13 @@ enum Lettering {
         let size = CGSize(width: ceil(r.width) + pad * 2, height: ceil(r.height) + pad * 2)
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false; f.preferredRange = .standard
         let img = UIGraphicsImageRenderer(size: size, format: f).image { _ in
-            if box { UIColor(red: 0.055, green: 0.059, blue: 0.063, alpha: 0.86).setFill(); UIBezierPath(roundedRect: CGRect(x: pad * 0.32, y: pad * 0.5, width: size.width - pad * 0.64, height: size.height - pad), cornerRadius: points * 0.22).fill() }
+            if box { UIColor(red: 0.055, green: 0.059, blue: 0.063, alpha: 0.972).setFill(); UIBezierPath(roundedRect: CGRect(x: pad * 0.32, y: pad * 0.5, width: size.width - pad * 0.64, height: size.height - pad), cornerRadius: points * 0.22).fill() }
             // Handwriting, leaves, a white shirt: a soft dark cloud behind the letters keeps them readable on anything.
+            // The picture is mixed in linear light, where black looks thinner than it is. Drawn twice, it looks as dark as it says.
             if small, !box, let g = UIGraphicsGetCurrentContext() {
-                g.saveGState(); g.setShadow(offset: CGSize(width: size.width * 2, height: 0), blur: points * 1.1, color: UIColor.black.withAlphaComponent(0.86).cgColor)
-                UIColor.black.setFill(); UIBezierPath(roundedRect: CGRect(x: pad - size.width * 2 + points * 0.1, y: pad + points * 0.16, width: ceil(r.width) - points * 0.2, height: ceil(r.height) - points * 0.32), cornerRadius: points * 0.5).fill()
+                g.saveGState(); g.setShadow(offset: CGSize(width: size.width * 2, height: 0), blur: points * 1.1, color: UIColor.black.withAlphaComponent(0.72).cgColor)
+                let cloud = UIBezierPath(roundedRect: CGRect(x: pad - size.width * 2, y: pad, width: ceil(r.width), height: ceil(r.height)), cornerRadius: points * 0.5)
+                UIColor.black.setFill(); cloud.fill(); cloud.fill()
                 g.restoreGState()
             }
             s.draw(with: CGRect(x: pad, y: pad, width: ceil(r.width), height: ceil(r.height)), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)

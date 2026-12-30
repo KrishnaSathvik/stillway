@@ -49,7 +49,7 @@ struct VoiceScreen: View {
         let kind = film.narrator.kind
         return VStack(spacing: 0) {
             SoundRow("You", "Read it yourself, scene by scene", icon: "mic", on: kind == .own, verb: "Record") { studio.go(.record(film.id, nil)) } use: { studio.go(.record(film.id, nil)) }.accessibilityIdentifier("voice-own")
-            SoundRow("Best for you", "Picked by your iPhone", shape: SoundShape.voice("best"), on: kind == .phone(id: nil), playing: heard == "best") { hear(nil) } use: { pick(.phone(id: nil), "Use the iPhone’s best voice") }
+            SoundRow("Best for you", "The clearest one", shape: SoundShape.voice("best"), on: kind == .phone(id: nil), playing: heard == "best") { hear(nil) } use: { pick(.phone(id: nil), "Use the iPhone’s best voice") }
             ForEach(voices.prefix(14)) { (v: Asker.Voice) in
                 SoundRow(v.name, v.quality > 1 ? "\(v.accent), natural" : v.accent, shape: SoundShape.voice(v.id), on: kind == .phone(id: v.id), playing: heard == v.id) { hear(v.id) } use: { pick(.phone(id: v.id), "Let \(v.name) read it") }
             }
