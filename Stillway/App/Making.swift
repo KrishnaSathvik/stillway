@@ -51,6 +51,8 @@ import SwiftUI
         }
     }
     @ObservationIgnored private var tightened: Set<String> = []
+    /// Scenes the person chose to go on without: their voice isn't asked for again this time.
+    @ObservationIgnored private var without: Set<Scene.ID> = []
 
     private func run(slow: Bool) async {
         guard let film = studio[id] else { return }
@@ -62,7 +64,7 @@ import SwiftUI
             let began = Date()
             do {
                 if let s = studio[id]?[sid], needsPicture(s) { try await picture(sid) }
-                if let f = studio[id], let s = f[sid], needsVoice(s, f) { now = "Reading “\(s.name)”"; try await voice(sid) }
+                if let f = studio[id], let s = f[sid], needsVoice(s, f), !without.contains(sid) { now = "Reading “\(s.name)”"; try await voice(sid) }
                 else if let s = studio[id]?[sid] { now = "Adding “\(s.name)”" }
                 // Quick enough to enjoy, slow enough to see which scene it was.
                 let took = Date().timeIntervalSince(began)
@@ -91,11 +93,12 @@ import SwiftUI
     /// Goes on without what failed: the scene keeps what it had.
     func skip() {
         guard var f = studio[id] else { return }
+        without = Set(failed)
         for s in failed { f[s]?.wanted = nil; steps[s] = .waiting }
         studio.put(f); state = .idle; start()
     }
-    func again() { state = .idle; start() }
-    func forget() { state = .idle; steps = [:] }
+    func again() { without = []; state = .idle; start() }
+    func forget() { without = []; state = .idle; steps = [:] }
 
     // MARK: Parts
 
