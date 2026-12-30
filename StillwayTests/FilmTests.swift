@@ -60,7 +60,7 @@ import UIKit
 
     /// The example as people would save it, smooth. Takes a quarter of an hour without a graphics chip, so only when asked for.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["SMOOTH"] != nil)) func theExampleSmooth() async throws {
-        let u = try await save(try example(), rate: 30), to = FileManager.default.temporaryDirectory.appendingPathComponent("example-smooth.mp4"); try? FileManager.default.removeItem(at: to); try FileManager.default.moveItem(at: u, to: to)
+        let u = try await save(try example(), rate: 24), to = FileManager.default.temporaryDirectory.appendingPathComponent("example-smooth.mp4"); try? FileManager.default.removeItem(at: to); try FileManager.default.moveItem(at: u, to: to)
         print("FILM \(to.path)")
     }
 
