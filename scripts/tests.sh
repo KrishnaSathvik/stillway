@@ -8,6 +8,7 @@ python3 scripts/standin.py 8787 > standin.log 2>&1 & stand=$!; trap 'kill $stand
 xcrun simctl bootstatus "$SIM" -b > /dev/null
 xcrun simctl spawn "$SIM" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || true # no keyboard lesson in the way
 mkdir -p shots; rm -rf result
+[ "$part" = smooth ] && [ -d given ] && { ls given | wc -l; scripts/hand.sh given "HANDED given"; }
 xcodebuild test-without-building -project Stillway.xcodeproj -scheme Stillway -destination "id=$SIM" -derivedDataPath build -only-testing:"$only" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance $each -maximum-test-execution-time-allowance $each -resultBundlePath result > tests.log 2>&1 & run=$!
 for i in $(seq $((most / 5))); do kill -0 $run 2>/dev/null || break; sleep 5; done
 if kill -0 $run 2>/dev/null; then echo "Still going after $most seconds, so it was stopped. The last lines:"; tail -5 tests.log | cut -c1-300; kill $run; sleep 3; kill -9 $run 2>/dev/null; ok=1; else wait $run; ok=$?; fi
