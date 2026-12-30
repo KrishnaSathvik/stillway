@@ -29,6 +29,12 @@ round)
   done
   # Another Mac took over, or the work is done.
   [[ "$message" == *"[stop"* ]] && { touch .git/over; exit 0; }
+  # A phone that went missing is made again.
+  if ! xcrun simctl list devices | grep "$SIM" | grep -qv unavailable; then
+    runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.platform=="iOS" and .isAvailable and (.version|startswith("26")))]|last.identifier')
+    SIM=$(xcrun simctl create Stillway com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime"); echo "SIM=$SIM" >> "$GITHUB_ENV"; xcrun simctl boot "$SIM"
+    SMALL=$(xcrun simctl create Small com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$runtime"); echo "SMALL=$SMALL" >> "$GITHUB_ENV"; export SIM SMALL; echo "New phones: $SIM $SMALL"
+  fi
   git checkout -qf $new; echo $new >> .git/built; export MESSAGE="$message"; echo "${new:0:7} $message" | head -1
   xcodebuild build-for-testing -project Stillway.xcodeproj -scheme Stillway -destination "id=$SIM" -derivedDataPath build -IDEBuildingContinueBuildingAfterErrors=YES ENABLE_DEBUG_DYLIB=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 && ok=1 || ok=0
   if [ $ok = 0 ]; then

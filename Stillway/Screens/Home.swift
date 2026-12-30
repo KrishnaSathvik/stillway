@@ -57,7 +57,7 @@ struct Home: View {
                         }
                     }.buttonStyle(Bare()).offset(x: w * at * (1 - y / last), y: y).accessibilityLabel("\(f.title). \(Caption.state(f))").accessibilityIdentifier(front ? "film-newest" : "film-older")
                 }
-                Glow().overlay(alignment: .topLeading) { Text(n == 0 ? "Your first film" : "Your next film").font(n == 0 ? .lead : .tiny).foregroundStyle(.white).lineLimit(1).fixedSize().padding(.horizontal, n == 0 ? 16 : 9).padding(.vertical, n == 0 ? 14 : 8) }
+                Glow().overlay(alignment: .topLeading) { Text(n == 0 ? "Your first film" : n == 2 && Self.tall < 150 ? "Next film" : "Your next film").font(n == 0 ? .lead : .tiny).foregroundStyle(.white).lineLimit(1).fixedSize().padding(.horizontal, n == 0 ? 16 : 9).padding(.vertical, n == 0 ? 14 : 8) }
                     .frame(width: 2 * slope * tops[0], height: n == 0 ? tall : tops[1] - tops[0] + 14).clipShape(RoundedRectangle(cornerRadius: 6)).opacity(lit).offset(x: w * at * (1 - tops[0] / last), y: tops[0]).allowsHitTesting(false).accessibilityHidden(true)
                 if n == 0 { Text("It shows up here.").font(.small).foregroundStyle(Color.quiet).offset(y: last + tall + 12) }
             }

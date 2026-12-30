@@ -39,7 +39,8 @@ enum PhotosIn {
             defer { try? FileManager.default.removeItem(at: c.url) }
             return await clip(c.url, film, shelf)
         }
-        guard let d = try? await item.loadTransferable(type: Data.self) else { return nil }
+        let t = Date(); guard let d = try? await item.loadTransferable(type: Data.self) else { log("not loaded", t); return nil }
+        log("loaded", t)
         return await photo(d, film, shelf)
     }
 
@@ -59,7 +60,7 @@ enum PhotosIn {
         CGImageDestinationAddImage(d, img, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
         guard CGImageDestinationFinalize(d) else { return nil }
         var p = Picture(kind: .photo, file: name, source: source, ratio: Double(img.width) / Double(img.height), taken: taken(data))
-        let (focus, label) = look(img)
+        let (focus, label) = await looked(img)
         p.focus = focus
         return .init(picture: p, label: label)
     }
@@ -73,7 +74,7 @@ enum PhotosIn {
         let r = CGRect(origin: .zero, size: size).applying(turn)
         var p = Picture(kind: .clip, file: name, source: source, ratio: abs(r.width) / max(1, abs(r.height)), clipLength: l, taken: (try? await a.load(.creationDate)?.load(.dateValue)) ?? nil)
         var label: String?
-        if let f = await Images.frame(of: to, at: l * 0.3, most: 900) { (p.focus, label) = look(f) }
+        if let f = await Images.frame(of: to, at: l * 0.3, most: 900) { (p.focus, label) = await looked(f) }
         return .init(picture: p, label: label)
     }
 
@@ -85,6 +86,26 @@ enum PhotosIn {
     /// Everyday words for what the phone recognises. Anything else stays unnamed.
     private static let names: [String: String] = ["beach": "The beach", "mountain": "Mountains", "snow": "Snow", "sunset_sunrise": "The sky", "ocean": "The sea", "lake": "The lake", "river": "The river", "forest": "The woods", "dog": "The dog", "cat": "The cat", "food": "The food", "cake": "The cake", "birthday_cake": "The cake", "wedding": "The wedding", "bride": "The bride", "flower": "Flowers", "bouquet": "Flowers", "car": "The car", "bicycle": "The bike", "train": "The train", "airplane": "The plane", "boat": "The boat", "baby": "The baby", "crowd": "Everyone", "people": "People", "cityscape": "The city", "street": "The street", "house": "The house", "kitchen": "The kitchen", "campfire": "The fire", "tent": "The tent", "waterfall": "The waterfall", "bridge": "The bridge", "garden": "The garden", "stage": "The stage", "guitar": "The guitar", "desert": "The desert", "fireworks": "Fireworks", "christmas_tree": "The tree", "coffee": "Coffee", "horse": "The horse", "bird": "The bird", "playground": "The playground", "swimming_pool": "The pool", "stadium": "The game"]
 
+    /// Looking helps with the framing and the name, but nobody should wait for it: after a few seconds the photo goes in as it is.
+    private static let looker = DispatchQueue(label: "look", qos: .utility)
+    private final class Once: @unchecked Sendable {
+        private let lock = NSLock(); private var c: CheckedContinuation<(Point?, String?), Never>?
+        init(_ c: CheckedContinuation<(Point?, String?), Never>) { self.c = c }
+        var over: Bool { lock.withLock { c == nil } }
+        func say(_ r: (Point?, String?)) { let x = lock.withLock { let x = c; c = nil; return x }; x?.resume(returning: r) }
+    }
+    static func looked(_ img: CGImage, within s: Double = 4) async -> (Point?, String?) {
+        await withCheckedContinuation { c in
+            let once = Once(c)
+            looker.async { guard !once.over else { return }; let t = Date(); let r = look(img); log("looked", t); once.say(r) }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + s) { once.say((nil, nil)) }
+        }
+    }
+    static func log(_ what: String, _ from: Date) {
+        #if DEBUG
+        NSLog("BROUGHT %@ %.1f", what, Date().timeIntervalSince(from))
+        #endif
+    }
     static func look(_ img: CGImage) -> (Point?, String?) {
         let faces = VNDetectFaceRectanglesRequest(), what = VNClassifyImageRequest(), eye = VNGenerateAttentionBasedSaliencyImageRequest()
         #if targetEnvironment(simulator)

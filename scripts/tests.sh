@@ -28,6 +28,6 @@ if kill -0 $run 2>/dev/null; then echo "Still going after $most seconds, so it w
 grep -E "Test Case.*(passed|failed)|✔|✘|error:|Executed|Fatal" tests.log | cut -c1-600 | tail -60
 python3 scripts/crash.py
 film=$(sed -nE 's/^FILM (.*)$/\1/p' tests.log | tail -1); [ -n "$film" ] && [ -f "$film" ] && cp "$film" shots/example.mp4
-cp tests.log shots/tests-$part${2:+-$2}.txt; grep -E "^(PICKER|ISSUE)" tests.log; grep -A60 "^STUCK" tests.log | grep -vE "Other, 0x|Window" | cut -c1-260 | head -${STUCK:-90}
+cp tests.log shots/tests-$part${2:+-$2}.txt; grep -E "^(PICKER|ISSUE)" tests.log; [ $part = ways ] && xcrun simctl spawn "$SIM" log show --last 30m --style compact --predicate 'eventMessage BEGINSWITH "BROUGHT"' 2>/dev/null | grep -o "BROUGHT.*" | head -30; grep -A60 "^STUCK" tests.log | grep -vE "Other, 0x|Window" | cut -c1-260 | head -${STUCK:-90}
 if [ $part = ways ] && [ -d ways-$look ]; then for f in ways-$look/*.png; do sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done; scripts/hand.sh ways-$look "HANDED ways-$look"; rm -rf ways-$look; fi
 exit $ok
