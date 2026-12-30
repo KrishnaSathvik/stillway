@@ -1,0 +1,36 @@
+name: Bench
+# One Mac that stays for a while: builds, says what's wrong, waits for the next commit and builds again.
+# Started by [bench] in a commit message. While it runs, commits marked [build], [pictures] or [tests] are picked up by it.
+on:
+  push:
+    branches: ["claude/**"]
+concurrency:
+  group: bench-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[bench]') && 'on' || github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mac:
+    if: contains(github.event.head_commit.message, '[bench]')
+    strategy: { fail-fast: false, matrix: { on: [macos-26, macos-15] } }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 170
+    env: { BRANCH: "${{ github.ref_name }}", ON: "${{ matrix.on }}", GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 20 }
+      - name: Start an iPhone
+        run: scripts/bench.sh start
+      - { name: Round 1, run: scripts/bench.sh round 1 }
+      - { name: Round 2, run: scripts/bench.sh round 2 }
+      - { name: Round 3, run: scripts/bench.sh round 3 }
+      - { name: Round 4, run: scripts/bench.sh round 4 }
+      - { name: Round 5, run: scripts/bench.sh round 5 }
+      - { name: Round 6, run: scripts/bench.sh round 6 }
+      - { name: Round 7, run: scripts/bench.sh round 7 }
+      - { name: Round 8, run: scripts/bench.sh round 8 }
+      - { name: Round 9, run: scripts/bench.sh round 9 }
+      - { name: Round 10, run: scripts/bench.sh round 10 }
+      - name: Pictures as text, for reading them from the log
+        run: scripts/bench.sh hand-over

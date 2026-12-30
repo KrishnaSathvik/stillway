@@ -1,5 +1,6 @@
 name: iOS
-# The commit message says what to do: [build], [pictures], [tests] or [release]. [only name|name] takes only the
+# The commit message says what to do: [alone] with [build], [pictures] or [tests], or [release]. Without [alone],
+# the Mac that bench.yml keeps does it. [only name|name] takes only the
 # pictures whose names fit. [none], or no tag at all, only checks the thinking part of the app on Linux.
 on:
   push:
@@ -20,7 +21,7 @@ jobs:
       - run: swift test --package-path Packages/StillwayKit 2>&1 | tail -40; test ${PIPESTATUS[0]} = 0
         shell: bash
   mac:
-    if: contains(github.event.head_commit.message, '[build]') || contains(github.event.head_commit.message, '[pictures]') || contains(github.event.head_commit.message, '[tests]') || contains(github.event.head_commit.message, '[release]')
+    if: contains(github.event.head_commit.message, '[alone]') || contains(github.event.head_commit.message, '[release]')
     # GitHub's Macs are often busy, so the work is asked for on three kinds. One of them is enough.
     strategy: { fail-fast: false, matrix: { on: [macos-26, macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.on }}
