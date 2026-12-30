@@ -22,7 +22,7 @@ for look in light dark; do
     name=$(xargs <<< "$name"); [[ -z "$name" || "$name" == \#* ]] && continue
     [[ -n "$only" && ! "$name-$look" =~ $only ]] && continue
     (( SECONDS < 50 * 60 )) || { echo "No time left for $name"; continue; }
-    eval "open $args"; sleep "$wait"
+    eval "open $args"; sleep $((wait))
     xcrun simctl spawn "$sim" launchctl list | grep -q stillway || { echo "::error::$name closed by itself"; sleep 4; python3 "$here/scripts/crash.py" || true; }
     xcrun simctl io "$sim" screenshot "$out/$name-$look.png" > /dev/null 2>&1 || echo "no picture of $name"
   done < "$here/scripts/screens.txt"
