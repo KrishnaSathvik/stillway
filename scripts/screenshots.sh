@@ -28,5 +28,14 @@ for look in light dark; do
     xcrun simctl io "$sim" screenshot "$out/$name-$look.png" > /dev/null 2>&1 || echo "no picture of $name"
   done < "$here/scripts/screens.txt"
 done
+# The same screens with the large text some people use.
+if [[ -z "$only" ]]; then
+  xcrun simctl ui "$sim" appearance light; xcrun simctl ui "$sim" content_size accessibility-medium
+  while IFS='|' read -r name wait args; do
+    name=$(xargs <<< "$name"); [[ "$name" =~ ^(01|03|04|07|08|11|13|25|40|56)- ]] || continue
+    eval "open $args"; sleep $((wait)); xcrun simctl io "$sim" screenshot "$out/large-$name.png" > /dev/null 2>&1 || true
+  done < "$here/scripts/screens.txt"
+  xcrun simctl ui "$sim" content_size large
+fi
 xcrun simctl spawn "$sim" log show --last 30m --predicate 'process == "Stillway" AND messageType >= 16' --style compact 2>/dev/null | grep -v "CoreAudio\|com.apple" | tail -40 | cut -c1-300 > "$out/log.txt" || true
 tail -5 standin.log || true
