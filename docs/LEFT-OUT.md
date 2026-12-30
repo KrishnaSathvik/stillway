@@ -14,6 +14,8 @@ Everything here was in the full feature list. Nothing in the app points to any o
 - **People who talk with moving lips, turning a real film into a cartoon, translated voices, music made to order, 3D and character sheets.** They cost much more per minute and need their own checks before anyone should pay for them.
 - **Taking noise and echo out of a recording, steadying shaky clips, removing or replacing things in a photo.** The Photos app does most of this already.
 
+- **Words written by OpenAI on iPhones without Apple's own writer, and sounds made from a description.** The connection is written and tested against the stand-in, but no screen uses it yet.
+
 ## Can't be promised
 - **Finding every wrong hand, face or prop in made pictures.** "Check it over" looks for what can be known for certain: empty scenes, a voice that rushes, clips that end too soon, the same photo twice, missing captions, the wrong length.
 
