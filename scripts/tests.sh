@@ -6,7 +6,12 @@ case $part in films) only=StillwayTests; most=3300; each=900;; walks) only=Still
 said=$(sed -nE 's/.*\[only ([^]]+)\].*/\1/p' <<< "${MESSAGE:-}" | head -1); [ -n "$said" ] && { [[ "$said" == "$only"* ]] && only=$said || { echo "Not asked for."; exit 0; }; }
 plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' $app/Info.plist
 python3 scripts/standin.py 8787 > standin.log 2>&1 & stand=$!; trap 'kill $stand 2>/dev/null' EXIT
-look=${2:-light}; [[ "$look" == small* ]] && SIM=$SMALL
+look=${2:-light}; if [[ "$look" == small* ]]; then
+  # The smallest iPhone that runs iOS 26.
+  [ -z "${SMALL:-}" ] && SMALL=$(cat .git/small 2>/dev/null)
+  if [ -z "$SMALL" ]; then rt=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.platform=="iOS" and .isAvailable and (.version|startswith("26")))]|last.identifier'); for t in iPhone-SE-3rd-generation iPhone-13-mini iPhone-16e; do SMALL=$(xcrun simctl create Small com.apple.CoreSimulator.SimDeviceType.$t "$rt" 2>/dev/null) && break; done; echo "$SMALL" > .git/small; fi
+  SIM=$SMALL
+fi
 xcrun simctl boot "$SIM" 2>/dev/null; xcrun simctl bootstatus "$SIM" -b > /dev/null
 if [ $part = ways ]; then
   [[ "$look" == *dark ]] && c=dark || c=light; xcrun simctl ui "$SIM" appearance $c
