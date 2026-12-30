@@ -17,7 +17,7 @@ extension Color {
     /// The grey half of a headline.
     static let faint = two(0x8A8E92, 0x979BA0)
     static let line = two(0xDFE1E3, 0x2C2E31)
-    static let wash = two(0xF4F4F4, 0x1A1B1D)
+    static let wash = two(0xF4F4F4, 0x26282C)
     static let change = two(0xE9590F, 0xFF7A38)
     static let here = two(0x2B6DF3, 0x6496FF)
     static let done = two(0x17834A, 0x41C27F)
