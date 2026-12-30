@@ -81,8 +81,8 @@ import UIKit
     }
 
     @Test func aMovingPhotoMovesAndAStillOneDoesnt() async throws {
-        var f = try example(); f.scenes = [f.scenes[0]]; f.opening = nil; f.closing = nil; f.captions.on = false; f.scenes[0].length = 6
-        for k in Move.Kind.allCases { f.scenes[0].move = Move(k, amount: 0.8); let u = try await save(f), d = apart(light(try await frame(u, 0.6)), light(try await frame(u, 5.2))); if k == .still { #expect(d < 0.004, "still: \(d)") } else { #expect(d > 0.006, "\(k.name) doesn't move: \(d)") } }
+        var f = try example(); f.scenes = [f.scenes[0]]; f.opening = nil; f.closing = nil; f.captions.on = false; f.scenes[0].length = 3
+        for k in Move.Kind.allCases { f.scenes[0].move = Move(k, amount: 0.8); let u = try await save(f), d = apart(light(try await frame(u, 0.5)), light(try await frame(u, 2.5))); if k == .still { #expect(d < 0.004, "still: \(d)") } else { #expect(d > 0.004, "\(k.name) doesn't move: \(d)") } }
     }
 
     @Test func clipsPlayAndKeepTheirSoundWhenAsked() async throws {

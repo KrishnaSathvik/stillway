@@ -300,12 +300,13 @@ struct SoundSheet: View {
     let film: Film; let scene: Scene
     @State private var player: AVAudioPlayer?
     @State private var files = false
+    @State private var heard: String?
     static func name(_ s: Scene) -> String { switch s.sound?.kind { case .place(let id)?: PlaceSounds.name(id); case .file(_, let n)?: n; case nil: "None" } }
     var now: Scene { studio[film.id]?[scene.id] ?? scene }
     var body: some View {
         Sheet("What do you hear there?", "It plays softly under this scene.") {
-            Pick("Nothing", on: now.sound == nil) { put(nil); player?.stop() }
-            ForEach(PlaceSounds.all, id: \.id) { p in Pick(p.name, on: now.sound?.kind == .place(p.id)) { put(.place(p.id)); if let u = Files.place(p.id) { hear(u) } } }
+            SoundRow("Nothing", "Only the voice and the music", icon: "speaker.slash", on: now.sound == nil) {} use: { put(nil); player?.stop(); heard = nil }
+            ForEach(PlaceSounds.all, id: \.id) { p in SoundRow(p.name, p.id == "train" ? "Passing by" : "Goes on softly", shape: SoundShape.voice(p.id), on: now.sound?.kind == .place(p.id), playing: heard == p.id) { if let u = Files.place(p.id) { hear(u, p.id) } } use: { put(.place(p.id)) } }
             if case .file(_, let n)? = now.sound?.kind { Pick(n, on: true) {} }
             Row("Use a sound of yours") { files = true }
             if let s = now.sound { Section2("How loud"); Ruler(value: Binding(get: { s.volume }, set: { v in let id = scene.id; player?.volume = Float(v); studio.change(film.id, "Change the loudness of the sound") { $0[id]?.sound?.volume = v } }), range: 0.05...1, step: 0.05, ends: ("Soft", "Loud"), name: "Loudness", say: { "\(Int($0 * 100)) percent" }) }
@@ -313,7 +314,11 @@ struct SoundSheet: View {
         .fileImporter(isPresented: $files, allowedContentTypes: [.audio]) { r in if case .success(let u) = r, let n = AudioIn.copy(u, film.id, studio.shelf) { put(.file(n, name: u.deletingPathExtension().lastPathComponent)) } }
     }
     func put(_ k: Sound.Kind?) { let id = scene.id, v = now.sound?.volume ?? 0.5; studio.change(film.id, "Change the sound in \(scene.name)") { $0[id]?.sound = k.map { Sound($0, volume: v) } } }
-    func hear(_ u: URL) { player = try? AVAudioPlayer(contentsOf: u); player?.volume = Float(now.sound?.volume ?? 0.5); player?.play() }
+    func hear(_ u: URL, _ id: String) {
+        player?.stop(); if heard == id { heard = nil; return }
+        player = try? AVAudioPlayer(contentsOf: u); player?.volume = Float(now.sound?.volume ?? 0.5); player?.play(); heard = id
+        Task { while heard == id, player?.isPlaying == true { try? await Task.sleep(for: .milliseconds(250)) }; if heard == id { heard = nil } }
+    }
 }
 enum AudioIn {
     /// Copies a sound file into the film. Gives back its name there.

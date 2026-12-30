@@ -306,7 +306,16 @@ struct CaptionsScreen: View {
                 if !film.scenes.contains(where: \.hasWords) || film.narrator.kind == .silent { Aside("Captions show what the voice says. This film has no voice yet.").padding(.top, 14) }
                 Switch("Show captions", "Many people watch without sound", on: Binding(get: { c.on }, set: { v in put { $0.on = v } })).padding(.top, 8).accessibilityIdentifier("captions-on")
                 if c.on {
-                    Section2("Style"); ForEach(Captions.Style.allCases) { s in Pick(s.name, on: c.style == s) { put { $0.style = s } }.accessibilityIdentifier("captions-\(s.rawValue)") }
+                    Section2("Style"); HStack(spacing: 10) {
+                        ForEach(Captions.Style.allCases) { s in
+                            Button { put { $0.style = s }; UISelectionFeedbackGenerator().selectionChanged() } label: {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    Color.clear.frame(height: 96).overlay { Still(film: { var f = film; f.captions.style = s; f.captions.size = .large; f.shape = .square; return f }(), at: moment, most: 220).frame(width: 118, height: 118) }.clipShape(RoundedRectangle(cornerRadius: 6))
+                                    HStack(spacing: 6) { Text(s.name).font(c.style == s ? .smallStrong : .small).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8); if c.style == s { Dot(.here, 6) } }
+                                }
+                            }.buttonStyle(Bare()).accessibilityLabel(s.name).accessibilityAddTraits(c.style == s ? .isSelected : []).accessibilityIdentifier("captions-\(s.rawValue)")
+                        }
+                    }.padding(.top, 10)
                     Section2("Where"); Three(ScreenText.Place.allCases, name: \.name, on: Binding(get: { c.place }, set: { v in put { $0.place = v } }))
                     Section2("Size"); Three(ScreenText.Size.allCases, name: \.name, on: Binding(get: { c.size }, set: { v in put { $0.size = v } }))
                 }

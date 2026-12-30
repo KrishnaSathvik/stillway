@@ -222,10 +222,12 @@ struct Ideas: View {
                 Headline(one: "Start with one of these.", two: "Then make it yours.", size: .big).padding(.top, 8).padding(.bottom, 14)
                 ForEach(Starters.all) { s in
                     Button { let f = PlanMaker.film(idea: s.line, wish: .init(length: s.length, shape: s.shape)); studio.add(f); studio.path = [.plan(f.id)] } label: {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 3) { Text(s.name).font(.lead).tracking(-0.3).foregroundStyle(Color.ink); Text(s.line).font(.small).foregroundStyle(Color.quiet).multilineTextAlignment(.leading) }
-                            Spacer(minLength: 8); Text(Say.clock(s.length)).font(.small).monospacedDigit().foregroundStyle(Color.quiet)
-                        }.padding(.vertical, 14).hair().contentShape(Rectangle())
+                        HStack(spacing: 18) {
+                            // A film that doesn't exist yet, in the shape it will have.
+                            Glow().aspectRatio(s.shape.ratio, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 5)).frame(width: 68, height: 68)
+                            VStack(alignment: .leading, spacing: 5) { Text(s.line).font(.lead).tracking(-0.35).foregroundStyle(Color.ink).multilineTextAlignment(.leading); Text("\(s.name), \(Say.length(s.length))").font(.small).foregroundStyle(Color.quiet) }
+                            Spacer(minLength: 0)
+                        }.padding(.vertical, 13).hair().contentShape(Rectangle())
                     }.buttonStyle(Bare()).accessibilityIdentifier("idea-\(s.name)")
                 }
             }.sides()
