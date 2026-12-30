@@ -41,7 +41,10 @@ round)
   fi
   # [ways light small]: the journeys, on those phones and looks.
   w=$(sed -nE 's/.*\[ways( here)? ?([^]]*)\].*/\2/p' <<< "$message" | head -1); if mine ways; then
-    for l in ${w:-light small dark small-dark}; do rm -rf shots; scripts/tests.sh ways $l > tests-ways.txt 2>&1; tail -110 tests-ways.txt | cut -c1-300 | note "Round $2 WAYS $l"; done
+    for l in ${w:-light small dark small-dark}; do
+      # A newer version is waiting: no point in finishing with this one. [whole] means finish anyway.
+      if [ -n "${began:-}" ] && [[ "$message" != *"[whole]"* ]]; then git fetch -q origin "$BRANCH"; n=$(git log -12 --format='%H %s' FETCH_HEAD | grep -E '\[ways|\[build\]|\[tests' | head -1 | cut -d' ' -f1); [ "$n" != "$new" ] && break; fi; began=1
+      rm -rf shots; scripts/tests.sh ways $l > tests-ways.txt 2>&1; tail -110 tests-ways.txt | cut -c1-300 | note "Round $2 WAYS $l"; done
   fi
   if [[ "$message" == *"[pictures]"* && "${LANE:-main}" = main ]]; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; small shots; hand shots | note "Round $2 FILES"; fi
   if [[ "$message" == *"[film]"* ]]; then
