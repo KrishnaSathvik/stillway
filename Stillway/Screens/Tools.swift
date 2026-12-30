@@ -19,32 +19,44 @@ struct VoiceScreen: View {
 
     static func name(_ f: Film) -> String { switch f.narrator.kind { case .phone(let id): PhoneVoices.name(id); case .own: "Your own"; case .service(_, _, let n): n; case .silent: "None" } }
     func pick(_ k: Narrator.Kind, _ what: String) { studio.change(film.id, what) { $0.narrator.kind = k } }
-    var phone: String?? { if case .phone(let id) = film.narrator.kind { return .some(id) }; return nil }
+    var phone: String? { if case .phone(let id) = film.narrator.kind { return id }; return nil }
 
     var body: some View {
         Page("Voice") {
             VStack(alignment: .leading, spacing: 0) {
                 Headline(one: "Who tells it?", two: "Tap to hear them.", size: .big).padding(.top, 8).padding(.bottom, 12)
-                Pick("You", film.narrator.kind == .own ? nil : "Read it yourself, scene by scene", on: film.narrator.kind == .own) { studio.go(.record(film.id, nil)) }.accessibilityIdentifier("voice-own")
-                Pick("The iPhone’s best voice", "Stillway picks it to match the language", on: phone == .some(nil)) { pick(.phone(id: nil), "Use the iPhone’s best voice"); hear(nil) }
-                ForEach(voices.prefix(14)) { v in Pick(v.name, v.accent + (v.quality > 1 ? ", natural" : ""), on: phone == .some(v.id)) { pick(.phone(id: v.id), "Let \(v.name) read it"); hear(v.id) } }
-                Pick("No voice", "Pictures, words on screen and music", on: film.narrator.kind == .silent) { pick(.silent, "Take the voice out") }.accessibilityIdentifier("voice-none")
+                people
                 if voices.allSatisfy({ $0.quality < 2 }) { Aside("More natural voices are free. In the iPhone’s Settings, open Accessibility, then Read & Speak, then Voices.").padding(.top, 14) }
-                if case .own = film.narrator.kind {} else if film.narrator.kind != .silent { how }
+                if speaks { how }
                 if studio.keys[.elevenLabs] != nil { service }
                 Row("Say a word differently", film.sayings.isEmpty ? nil : Say.number(film.sayings.count, "word")) { saying = true }.padding(.top, 26).accessibilityIdentifier("sayings")
             }.sides()
         }
         .onAppear { voices = PhoneVoices.all(); pace = film.narrator.pace; pitch = film.narrator.pitch }
         .onDisappear { talk.stopSpeaking(at: .immediate); sample?.pause() }
-        .task { if let k = studio.keys[.elevenLabs], mine.isEmpty { do { mine = try await studio.services.voices(key: k) } catch { trouble = error.localizedDescription } } }
+        .task { await load() }
         .sheet(isPresented: $saying) { SayingSheet(film: film) }
-        .sheet(item: $send) { f in SendSheet(film: f, quote: studio.quote(f)) { let n = f.narrator; studio.change(film.id, "Change the voice") { $0.narrator = n } } }
+        .sheet(item: $send) { f in SendSheet(film: f, quote: studio.quote(f)) { use(f.narrator) } }
+    }
+    var speaks: Bool { switch film.narrator.kind { case .own, .silent: false; default: true } }
+    func use(_ n: Narrator) { studio.change(film.id, "Change the voice") { $0.narrator = n } }
+    func load() async {
+        guard let k = studio.keys[.elevenLabs], mine.isEmpty else { return }
+        do { mine = try await studio.services.voices(key: k) } catch { trouble = error.localizedDescription }
+    }
+    var people: some View {
+        let kind = film.narrator.kind
+        return VStack(spacing: 0) {
+                Pick("You", kind == .own ? nil : "Read it yourself, scene by scene", on: kind == .own) { studio.go(.record(film.id, nil)) }.accessibilityIdentifier("voice-own")
+                Pick("The iPhone’s best voice", "Stillway picks it to match the language", on: kind == .phone(id: nil)) { pick(.phone(id: nil), "Use the iPhone’s best voice"); hear(nil) }
+                ForEach(voices.prefix(14)) { (v: Asker.Voice) in Pick(v.name, v.quality > 1 ? "\(v.accent), natural" : v.accent, on: kind == .phone(id: v.id)) { pick(.phone(id: v.id), "Let \(v.name) read it"); hear(v.id) } }
+                Pick("No voice", "Pictures, words on screen and music", on: kind == .silent) { pick(.silent, "Take the voice out") }.accessibilityIdentifier("voice-none")
+        }
     }
     var how: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Section2("Speed"); Ruler(value: $pace, range: 0.7...1.35, step: 0.01, ends: ("Slow", "Fast"), name: "Speed", say: { "\(Int($0 * 100)) percent" }) { let p = pace; studio.change(film.id, "Change how fast the voice speaks") { $0.narrator.pace = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; hear(phone ?? nil) }
-            Section2("Depth"); Ruler(value: $pitch, range: 0.7...1.3, step: 0.01, ends: ("Deep", "High"), name: "Depth", say: { "\(Int($0 * 100)) percent" }) { let p = pitch; studio.change(film.id, "Change how deep the voice is") { $0.narrator.pitch = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; hear(phone ?? nil) }
+            Section2("Speed"); Ruler(value: $pace, range: 0.7...1.35, step: 0.01, ends: ("Slow", "Fast"), name: "Speed", say: { "\(Int($0 * 100)) percent" }) { let p = pace; studio.change(film.id, "Change how fast the voice speaks") { $0.narrator.pace = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; hear(phone) }
+            Section2("Depth"); Ruler(value: $pitch, range: 0.7...1.3, step: 0.01, ends: ("Deep", "High"), name: "Depth", say: { "\(Int($0 * 100)) percent" }) { let p = pitch; studio.change(film.id, "Change how deep the voice is") { $0.narrator.pitch = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; hear(phone) }
         }
     }
     @ViewBuilder var service: some View {
@@ -71,7 +83,8 @@ struct VoiceScreen: View {
 struct SayingSheet: View {
     @Environment(Studio.self) private var studio
     let film: Film
-    @State private var word = "", sound = ""
+    @State private var word = ""
+    @State private var sound = ""
     var now: Film { studio[film.id] ?? film }
     var body: some View {
         Sheet("Say it like this", "For names the voice gets wrong.") {
@@ -263,7 +276,10 @@ struct ColorsScreen: View {
 struct TitlesScreen: View {
     @Environment(Studio.self) private var studio
     let film: Film
-    @State private var open = "", open2 = "", end = "", end2 = ""
+    @State private var open = ""
+    @State private var open2 = ""
+    @State private var end = ""
+    @State private var end2 = ""
     @FocusState private var on: Int?
     var body: some View {
         Page("Titles", back: { save(); studio.path.removeLast() }) {

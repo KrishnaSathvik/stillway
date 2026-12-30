@@ -142,7 +142,8 @@ struct PostScreen: View {
     @Environment(Studio.self) private var studio
     let film: Film
     @State private var at = 0.0
-    @State private var title = "", text = ""
+    @State private var title = ""
+    @State private var text = ""
     @State private var writing = false
     @State private var saved = false
     var body: some View {

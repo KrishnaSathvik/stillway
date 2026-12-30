@@ -64,7 +64,8 @@ final class Once: @unchecked Sendable { private let l = NSLock(); private var do
     var length = 0.0
     var levels: [Float] = []
     private(set) var url: URL?
-    private var rec: AVAudioRecorder?, tick: Task<Void, Never>?
+    @ObservationIgnored private var rec: AVAudioRecorder?
+    @ObservationIgnored private var tick: Task<Void, Never>?
     /// For tests and pictures, where there is no microphone.
     static var pretend = false
 

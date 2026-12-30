@@ -26,53 +26,87 @@ struct FilmScreen: View {
     var timing: Timing { Timing(film) }
 
     var body: some View {
-        GeometryReader { g in
-            let w = g.size.width - 40, tall = film.shape.ratio < 1
-            let most = keyboard ? min(168, g.size.height * 0.36) : tall ? g.size.height * 0.5 : g.size.height * 0.46
-            let ph = min(w / film.shape.ratio, most), pw = ph * film.shape.ratio, gap: CGFloat = keyboard ? 14 : 24, sh: CGFloat = keyboard ? 40 : 52
-            let strip = Strip(timing: timing, width: w)
-            ZStack(alignment: .top) {
-                VStack(spacing: 0) {
-                    screen.frame(width: pw, height: ph)
-                    ZStack(alignment: .topLeading) {
-                        scenes(strip, sh).padding(.top, gap)
-                    }.frame(width: w, height: gap + sh, alignment: .topLeading)
-                    if !keyboard { under(strip).padding(.top, 9) }
-                    Spacer(minLength: 0)
-                }.frame(maxWidth: .infinity)
-                if let id = player.scene, let r = strip.frame(id) { Wedge(top: CGRect(x: 20 + (w - pw) / 2, y: 0, width: pw, height: ph), x0: 20 + r.minX, x1: 20 + r.maxX, y: ph + gap).animation(still ? nil : .smooth(duration: 0.3), value: id) }
-                head(strip, y: ph + gap, h: sh)
-                if let p = proposal, !p.scenes.isEmpty {
-                    let to = p.scenes.compactMap { strip.frame($0) }.map { CGPoint(x: 20 + $0.midX, y: ph + gap + sh + 11) }
-                    Rays(from: CGPoint(x: g.size.width - 20 - 74, y: g.size.height + 6), to: to, up: true, grown: grown, spread: 70)
-                }
-            }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Top(title: film.title, back: { studio.path = [] }) {
-                Menu {
-                    Button("Name and story") { sheet = .name }
-                    Button("Make a copy") { if let c = studio.copy(film.id) { studio.note = .init(text: "This is the copy."); studio.path = [.film(c)] } }
-                    Button("Earlier versions") { studio.go(.versions(film.id)) }
-                    Button("Check it over") { studio.go(.check(film.id)) }
-                    Button("Shorter version") { studio.go(.cut(film.id, nil)) }
-                    Divider()
-                    Button("Move to trash", role: .destructive) { studio.path = []; studio.trash(film.id) }
-                } label: { Icon("ellipsis", 18).frame(width: 44, height: 44) }.accessibilityLabel("More").accessibilityIdentifier("more")
-                Button("Save") { player.pause(); studio.go(.save(film.id)) }.buttonStyle(Soft()).accessibilityIdentifier("save")
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { ask }
-        .background(Color.paper).toolbar(.hidden, for: .navigationBar)
-        .onAppear { player.show(film, shelf: studio.shelf); if text.isEmpty { text = Demo.asked }; if film.stage == .made { Task { await making.touchUp() } } }
+        framed
+        .onAppear { appear() }
         .onDisappear { player.pause() }
-        .onChange(of: film) { showBefore = false; player.show($1, shelf: studio.shelf); if !busy, making.state != .working { Task { await making.touchUp() } } }
+        .onChange(of: film) { filmChanged() }
         .onChange(of: text) { read() }.onChange(of: player.scene) { if text.contains("this") { read() } }
-        .onChange(of: proposal?.scenes ?? []) { _, n in grown = 0; if !n.isEmpty { withAnimation(still ? nil : .smooth(duration: 0.55)) { grown = 1 } } }
+        .onChange(of: proposal?.scenes ?? []) { _, n in shine(n) }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in withAnimation(.smooth(duration: 0.3)) { keyboard = true } }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in withAnimation(.smooth(duration: 0.3)) { keyboard = false } }
         .fullScreenCover(isPresented: $full) { Cinema(film: film) }
-        .sheet(item: $sheet) { s in switch s { case .name: StorySheet(film: film); case .send(let f, let q): SendSheet(film: f, quote: q) { apply(f, title: "Make new pictures") } } }
+        .sheet(item: $sheet) { s in
+            switch s {
+            case .name: StorySheet(film: film)
+            case .send(let f, let q): SendSheet(film: f, quote: q) { apply(f, title: "Make new pictures") }
+            }
+        }
+    }
+    func appear() {
+        player.show(film, shelf: studio.shelf)
+        if text.isEmpty { text = Demo.asked }
+        if film.stage == .made { Task { await making.touchUp() } }
+    }
+    func filmChanged() {
+        showBefore = false; player.show(film, shelf: studio.shelf)
+        if !busy, making.state != .working { Task { await making.touchUp() } }
+    }
+    func shine(_ n: [Scene.ID]) { grown = 0; if !n.isEmpty { withAnimation(still ? nil : .smooth(duration: 0.55)) { grown = 1 } } }
+
+    var framed: some View {
+        table
+        .safeAreaInset(edge: .top, spacing: 0) { header }
+        .safeAreaInset(edge: .bottom, spacing: 0) { ask }
+        .background(Color.paper).toolbar(.hidden, for: .navigationBar)
+    }
+    var header: some View {
+        Top(title: film.title, back: { studio.path = [] }) {
+            Menu {
+                Button("Name and story") { sheet = .name }
+                Button("Make a copy") { if let c = studio.copy(film.id) { studio.note = .init(text: "This is the copy."); studio.path = [.film(c)] } }
+                Button("Earlier versions") { studio.go(.versions(film.id)) }
+                Button("Check it over") { studio.go(.check(film.id)) }
+                Button("Shorter version") { studio.go(.cut(film.id, nil)) }
+                Divider()
+                Button("Move to trash", role: .destructive) { studio.path = []; studio.trash(film.id) }
+            } label: { Icon("ellipsis", 18).frame(width: 44, height: 44) }.accessibilityLabel("More").accessibilityIdentifier("more")
+            Button("Save") { player.pause(); studio.go(.save(film.id)) }.buttonStyle(Soft()).accessibilityIdentifier("save")
+        }
+    }
+    /// Sizes for this phone, with or without the keyboard.
+    struct Plan { let w: CGFloat, ph: CGFloat, pw: CGFloat, gap: CGFloat, sh: CGFloat }
+    func plan(_ size: CGSize) -> Plan {
+        let w = size.width - 40, ratio = CGFloat(film.shape.ratio)
+        let most: CGFloat = keyboard ? min(168, size.height * 0.36) : size.height * (ratio < 1 ? 0.5 : 0.46)
+        let ph = min(w / ratio, most)
+        return Plan(w: w, ph: ph, pw: ph * ratio, gap: keyboard ? 14 : 24, sh: keyboard ? 40 : 52)
+    }
+    var table: some View { GeometryReader { g in laid(plan(g.size), g.size) } }
+    func laid(_ m: Plan, _ size: CGSize) -> some View {
+        let strip = Strip(timing: timing, width: m.w), below = m.ph + m.gap
+        return ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                screen.frame(width: m.pw, height: m.ph)
+                scenes(strip, m.sh).padding(.top, m.gap).frame(width: m.w, height: m.gap + m.sh, alignment: .topLeading)
+                if !keyboard { under(strip).padding(.top, 9) }
+                Spacer(minLength: 0)
+            }.frame(maxWidth: .infinity)
+            wedge(m, strip)
+            head(strip, y: below, h: m.sh)
+            rays(m, strip, size)
+        }
+    }
+    @ViewBuilder func wedge(_ m: Plan, _ strip: Strip) -> some View {
+        if let id = player.scene, let r = strip.frame(id) {
+            Wedge(top: CGRect(x: 20 + (m.w - m.pw) / 2, y: 0, width: m.pw, height: m.ph), x0: 20 + r.minX, x1: 20 + r.maxX, y: m.ph + m.gap).animation(still ? nil : .smooth(duration: 0.3), value: id)
+        }
+    }
+    @ViewBuilder func rays(_ m: Plan, _ strip: Strip, _ size: CGSize) -> some View {
+        if let p = proposal, !p.scenes.isEmpty {
+            let y = m.ph + m.gap + m.sh + 11
+            let to: [CGPoint] = p.scenes.compactMap { id in strip.frame(id).map { CGPoint(x: 20 + $0.midX, y: y) } }
+            Rays(from: CGPoint(x: size.width - 94, y: size.height + 6), to: to, up: true, grown: grown, spread: 70)
+        }
     }
 
     // MARK: The picture

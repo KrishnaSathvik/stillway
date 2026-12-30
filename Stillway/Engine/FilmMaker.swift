@@ -135,7 +135,10 @@ enum FilmMaker {
         video.frameDuration = CMTime(value: 1, timescale: fps)
         video.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2; video.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2; video.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
         // One instruction for each stretch in which the same clips run.
-        let edges = ([0, timing.length] + clips.values.flatMap { [$0.from, $0.to] }).filter { $0 >= 0 && $0 <= timing.length }.map { time($0) }.sorted().reduce(into: [CMTime]()) { if $0.last.map({ ($1 - $0).seconds > 0.004 }) ?? true { $0.append($1) } }
+        var cuts: [Double] = [0, timing.length]
+        for c in clips.values { cuts.append(c.from); cuts.append(c.to) }
+        var edges: [CMTime] = []
+        for c in cuts.sorted() where c >= 0 && c <= timing.length { let t = time(c); if let l = edges.last, (t - l).seconds <= 0.004 { continue }; edges.append(t) }
         var orders: [Order] = []
         for (a, b) in zip(edges, edges.dropFirst()) {
             let mid = (a.seconds + b.seconds) / 2

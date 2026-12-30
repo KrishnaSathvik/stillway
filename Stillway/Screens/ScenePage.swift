@@ -182,13 +182,27 @@ struct Living: View {
     }
     /// The same sums as the film maker, for the screen.
     static func place(_ s: Scene, _ i: CGSize, _ box: CGSize, _ p: Double) -> CGRect {
-        let a = s.move.amount, far = 1 + 0.05 + 0.22 * a; var z = 1.0, dx = 0.0, dy = 0.0
-        switch s.move.kind { case .still: break; case .closer: z = 1 + (far - 1) * p; case .away: z = far - (far - 1) * p; case .left: z = far; dx = 0.5 - p; case .right: z = far; dx = p - 0.5; case .up: z = far; dy = 0.5 - p; case .down: z = far; dy = p - 0.5 }
-        if s.frame.whole { let k = min(box.width / i.width, box.height / i.height) * (1 + (z - 1) * 0.35); return CGRect(x: (box.width - i.width * k) / 2, y: (box.height - i.height * k) / 2, width: i.width * k, height: i.height * k) }
-        let fill = max(box.width / i.width, box.height / i.height), k = fill * s.frame.zoom * z, w = i.width * k, h = i.height * k, extra = max(1.05, k / fill) - 1
-        var f = s.frame.at ?? s.picture?.focus ?? .middle; if s.frame.flipped, s.frame.at == nil { f.x = 1 - f.x }
-        let x = min(max(0, f.x * w - box.width / 2 + dx * box.width * extra), max(0, w - box.width)), y = min(max(0, f.y * h - box.height / 2 + dy * box.height * extra), max(0, h - box.height))
-        return CGRect(x: -x, y: -y, width: w, height: h)
+        let iw = Double(max(i.width, 1)), ih = Double(max(i.height, 1)), bw = Double(box.width), bh = Double(box.height)
+        let a = s.move.amount, far = 1.05 + 0.22 * a
+        var z = 1.0, dx = 0.0, dy = 0.0
+        switch s.move.kind {
+        case .still: break
+        case .closer: z = 1 + (far - 1) * p
+        case .away: z = far - (far - 1) * p
+        case .left: z = far; dx = 0.5 - p
+        case .right: z = far; dx = p - 0.5
+        case .up: z = far; dy = 0.5 - p
+        case .down: z = far; dy = p - 0.5
+        }
+        if s.frame.whole {
+            let k = min(bw / iw, bh / ih) * (1 + (z - 1) * 0.35), w = iw * k, h = ih * k
+            return CGRect(x: (bw - w) / 2, y: (bh - h) / 2, width: w, height: h)
+        }
+        let fill = max(bw / iw, bh / ih), k = fill * s.frame.zoom * z, w = iw * k, h = ih * k, extra = max(1.05, k / fill) - 1
+        var f = s.frame.at ?? s.picture?.focus ?? .middle
+        if s.frame.flipped, s.frame.at == nil { f.x = 1 - f.x }
+        let x = f.x * w - bw / 2 + dx * bw * extra, y = f.y * h - bh / 2 + dy * bh * extra
+        return CGRect(x: -min(max(0, x), max(0, w - bw)), y: -min(max(0, y), max(0, h - bh)), width: w, height: h)
     }
 }
 

@@ -130,7 +130,8 @@ struct StorySheet: View {
     @Environment(Studio.self) private var studio
     @Environment(\.dismiss) private var dismiss
     let film: Film
-    @State private var title = "", story = ""
+    @State private var title = ""
+    @State private var story = ""
     var body: some View {
         Sheet("Name and story") {
             WriteBox(text: $title, hint: "Name", lines: 1...2).accessibilityIdentifier("film-name")

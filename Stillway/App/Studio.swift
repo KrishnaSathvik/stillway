@@ -51,8 +51,8 @@ struct Prefs: Codable, Equatable {
 
     struct Note: Equatable, Identifiable { var id = UUID(); var text: String; var action: String?; var film: Film.ID?; static func == (a: Note, b: Note) -> Bool { a.id == b.id } }
 
-    init(root: URL, keys: Keys = Keys(), services: Services = Services()) {
-        shelf = Shelf(root: root); self.keys = keys; self.services = services
+    init(root: URL, keys: Keys? = nil, services: Services = Services()) {
+        shelf = Shelf(root: root); self.keys = keys ?? Keys(); self.services = services
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         prefs = shelf.load(Prefs.self, "prefs") ?? Prefs()
         films = shelf.films()
