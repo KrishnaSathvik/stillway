@@ -1,0 +1,61 @@
+name: iOS
+# The commit message says what to do: [build], [pictures], [tests] or [release]. [only name|name] takes only the
+# pictures whose names fit. [none], or no tag at all, only checks the thinking part of the app on Linux.
+on:
+  push:
+    branches: ["claude/**", "main"]
+    paths-ignore: ["**.md"]
+concurrency:
+  group: ios-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || contains(github.event.head_commit.message, '[tests]') && 'tests' || 'build' }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path Packages/StillwayKit 2>&1 | tail -40; test ${PIPESTATUS[0]} = 0
+        shell: bash
+  mac:
+    if: contains(github.event.head_commit.message, '[build]') || contains(github.event.head_commit.message, '[pictures]') || contains(github.event.head_commit.message, '[tests]') || contains(github.event.head_commit.message, '[release]')
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      MESSAGE: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start an iPhone
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.platform=="iOS" and .isAvailable and (.version|startswith("26")))]|last.identifier')
+          sim=$(xcrun simctl create Stillway com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime")
+          echo "SIM=$sim" >> "$GITHUB_ENV"; xcrun simctl boot "$sim"
+      - name: Build
+        if: "!contains(github.event.head_commit.message, '[release]')"
+        run: |
+          xcodebuild build-for-testing -project Stillway.xcodeproj -scheme Stillway -destination "id=$SIM" -derivedDataPath build \
+            -IDEBuildingContinueBuildingAfterErrors=YES ENABLE_DEBUG_DYLIB=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 \
+            || { grep -E "error:|^ld: |^Undefined|referenced from" -A2 build.log | grep -vE '^--$' | cut -c1-500 | awk '!seen[$0]++' | head -420; echo FAILED; sed -n '/following build commands failed/,$p' build.log | cut -c1-400 | head -20; exit 1; }
+          grep -E "stillway/(Stillway|Packages).*warning:" build.log | sort -u | head -40 || true
+      - name: Build it the way it goes to the App Store, without signing
+        if: contains(github.event.head_commit.message, '[release]')
+        run: |
+          xcodebuild archive -project Stillway.xcodeproj -scheme Stillway -configuration Release -destination "generic/platform=iOS" \
+            -archivePath release/Stillway -derivedDataPath build-release CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" -A3 build.log | awk '!seen[$0]++' | head -100; exit 1; }
+          app=release/Stillway.xcarchive/Products/Applications/Stillway.app; du -sh $app; du -sh $app/* | sort -h | tail -12; plutil -p $app/Info.plist; ls $app/PrivacyInfo.xcprivacy
+          ! strings $app/Stillway | grep -E '^sw(Root|Reset|Still|Demo|Open|StandIn|Offline)$'
+      - name: Tests
+        if: contains(github.event.head_commit.message, '[tests]')
+        run: scripts/tests.sh
+      - name: Pictures of every screen
+        if: contains(github.event.head_commit.message, '[pictures]')
+        run: scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM"
+      - name: Pictures as text, for reading them from the log
+        if: (contains(github.event.head_commit.message, '[pictures]') || contains(github.event.head_commit.message, '[tests]')) && !cancelled()
+        run: |
+          mkdir -p shots; cd shots
+          for f in $(ls *.png 2> /dev/null); do sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" > /dev/null; done
+          tar -cf - $(ls *.jpg *.txt *.mp4 2> /dev/null) | base64 -b 3000 | sed 's/^/SHOT:/'

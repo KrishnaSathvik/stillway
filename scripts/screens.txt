@@ -1,0 +1,51 @@
+# name | seconds to wait | how to open it
+01-welcome | 5 | -swOpen welcome
+02-home | 5 | -swOpen home -swDemo films
+03-home-new | 5 | -swOpen home
+04-plan | 5 | -swOpen plan:new
+05-plan-photos | 5 | -swOpen plan
+06-making | 3 | -swOpen making:new
+07-film | 9 | -swOpen film
+08-film-asked | 10 | -swOpen film -swAsk "make the college memories warmer"
+09-save | 7 | -swOpen save
+10-saved | 7 | -swOpen save -swDemo saved
+11-scene | 7 | -swOpen scene:9
+12-scene-empty | 5 | -swOpen scene:2:new
+13-voice | 6 | -swOpen voice
+14-record | 5 | -swOpen record
+15-words | 5 | -swOpen words
+16-music | 5 | -swOpen music
+17-captions | 6 | -swOpen captions
+18-colors | 6 | -swOpen colors
+19-titles | 6 | -swOpen titles
+20-order | 5 | -swOpen order
+21-versions | 5 | -swOpen versions -swDemo changed
+22-check | 5 | -swOpen check -swDemo changed
+23-shorter | 6 | -swOpen cut
+24-post | 6 | -swOpen post
+25-script | 4 | -swOpen script
+26-photos | 4 | -swOpen photos
+27-tell | 4 | -swOpen say
+28-clips | 4 | -swOpen clips
+29-ideas | 4 | -swOpen ideas
+30-answer | 4 | -swOpen answer:2:new
+31-films | 5 | -swOpen films -swDemo films
+32-series | 5 | -swOpen series -swDemo films
+33-people | 5 | -swOpen people -swDemo films
+34-person | 5 | -swOpen person -swDemo films
+35-places | 5 | -swOpen places -swDemo films
+36-place | 5 | -swOpen place -swDemo films
+37-search | 5 | -swOpen search -swSearch camera
+38-search-empty | 4 | -swOpen search
+39-trash | 5 | -swOpen trash -swDemo films,trash
+40-settings | 4 | -swOpen settings
+41-services | 4 | -swOpen services
+42-service | 4 | -swOpen service:fal
+43-service-on | 4 | -swOpen service:elevenLabs -swDemo keys,yes
+44-spending | 4 | -swOpen spending -swDemo keys,spent
+45-privacy | 4 | -swOpen privacy -swDemo keys,yes
+46-privacy-none | 4 | -swOpen privacy
+47-about | 4 | -swOpen about
+48-copyvoice | 4 | -swOpen copyvoice -swDemo keys
+49-save-denied | 6 | -swOpen save -swDemo denied
+50-search-nothing | 4 | -swOpen search -swSearch giraffe

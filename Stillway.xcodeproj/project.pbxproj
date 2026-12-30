@@ -1,0 +1,96 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		FAFD807C0CCCCFFCD5F79109 /* StillwayKit build */ = {isa = PBXBuildFile; productRef = F703DA37B4309144EBE96B25 /* StillwayKit product */;};
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		431387EB7262E1CFC79B125E /* proxy */ = {isa = PBXContainerItemProxy; containerPortal = 9E727FDD3AEC8274F4668544 /* Project */; proxyType = 1; remoteGlobalIDString = 1AB01B5DC4CCA5C91DA5ECD1; remoteInfo = Stillway;};
+		F5A8FC93792DB4424DFD499F /* unit proxy */ = {isa = PBXContainerItemProxy; containerPortal = 9E727FDD3AEC8274F4668544 /* Project */; proxyType = 1; remoteGlobalIDString = 1AB01B5DC4CCA5C91DA5ECD1; remoteInfo = Stillway;};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		D604E3E6CCDAB3C9343AEC17 /* Stillway.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Stillway.app; sourceTree = BUILT_PRODUCTS_DIR;};
+		B71249EA1975055B3EB9AAF2 /* StillwayUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StillwayUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
+		D3E2DAD818043DE6BD7792D1 /* StillwayTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StillwayTests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
+		51570F093954B65F706F7C19 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Config/Info.plist; sourceTree = "<group>";};
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		C075E7EED72CA3A2F12D98A8 /* Stillway folder */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Stillway; sourceTree = "<group>";};
+		3EC12C66BE7CD0AF1F0192AF /* StillwayUITests folder */ = {isa = PBXFileSystemSynchronizedRootGroup; path = StillwayUITests; sourceTree = "<group>";};
+		948E368A48E607683AF57A2A /* StillwayTests folder */ = {isa = PBXFileSystemSynchronizedRootGroup; path = StillwayTests; sourceTree = "<group>";};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2331EE6B2906914CEF3FD618 /* app frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (FAFD807C0CCCCFFCD5F79109 /* StillwayKit build */,); runOnlyForDeploymentPostprocessing = 0;};
+		CBC4D5D17CA9544E035F915A /* ui frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		09A8DE4CDC6C1FA129C7CE8C /* unit frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		068F80C7519D0528FB08E821 /* Products */ = {isa = PBXGroup; children = (D604E3E6CCDAB3C9343AEC17 /* Stillway.app */, B71249EA1975055B3EB9AAF2 /* StillwayUITests.xctest */, D3E2DAD818043DE6BD7792D1 /* StillwayTests.xctest */,); name = Products; sourceTree = "<group>";};
+		A02C83A7DBD96295BEAEFB72 /* Main */ = {isa = PBXGroup; children = (C075E7EED72CA3A2F12D98A8 /* Stillway folder */, 3EC12C66BE7CD0AF1F0192AF /* StillwayUITests folder */, 948E368A48E607683AF57A2A /* StillwayTests folder */, 51570F093954B65F706F7C19 /* Info.plist */, 068F80C7519D0528FB08E821 /* Products */,); sourceTree = "<group>";};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1AB01B5DC4CCA5C91DA5ECD1 /* Stillway */ = {isa = PBXNativeTarget; buildConfigurationList = 8F8EDD7F92E58D80A285DBDF /* app configurations */; buildPhases = (9CF7DFEBCCE13F1AB31ED827 /* app sources */, 2331EE6B2906914CEF3FD618 /* app frameworks */, 7997353BBB6E901DB077E17E /* app resources */,); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (C075E7EED72CA3A2F12D98A8 /* Stillway folder */,); name = Stillway; packageProductDependencies = (F703DA37B4309144EBE96B25 /* StillwayKit product */,); productName = Stillway; productReference = D604E3E6CCDAB3C9343AEC17 /* Stillway.app */; productType = "com.apple.product-type.application";};
+		C388B67CF0820353059DDCA6 /* StillwayUITests */ = {isa = PBXNativeTarget; buildConfigurationList = 50ECB47E8316760520C93B3B /* ui configurations */; buildPhases = (2AE56DB9423DC8A7C8BACDCD /* ui sources */, CBC4D5D17CA9544E035F915A /* ui frameworks */, 6596217F08D91FFD48921270 /* ui resources */,); buildRules = (); dependencies = (3326278D0EF31784B6DB75F5 /* app dependency */,); fileSystemSynchronizedGroups = (3EC12C66BE7CD0AF1F0192AF /* StillwayUITests folder */,); name = StillwayUITests; productName = StillwayUITests; productReference = B71249EA1975055B3EB9AAF2 /* StillwayUITests.xctest */; productType = "com.apple.product-type.bundle.ui-testing";};
+		B2794BCF2474C11C5C01D09E /* StillwayTests */ = {isa = PBXNativeTarget; buildConfigurationList = E35EADF83B3266AB9420D935 /* unit configurations */; buildPhases = (0A4A3199CCA12801009A2A5C /* unit sources */, 09A8DE4CDC6C1FA129C7CE8C /* unit frameworks */, 701753EA98AB1EC978669819 /* unit resources */,); buildRules = (); dependencies = (73B4CDF1E77C053AD9D91E70 /* unit dependency */,); fileSystemSynchronizedGroups = (948E368A48E607683AF57A2A /* StillwayTests folder */,); name = StillwayTests; productName = StillwayTests; productReference = D3E2DAD818043DE6BD7792D1 /* StillwayTests.xctest */; productType = "com.apple.product-type.bundle.unit-test";};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		9E727FDD3AEC8274F4668544 /* Project */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2600; LastUpgradeCheck = 2600; TargetAttributes = {C388B67CF0820353059DDCA6 = {TestTargetID = 1AB01B5DC4CCA5C91DA5ECD1;}; B2794BCF2474C11C5C01D09E = {TestTargetID = 1AB01B5DC4CCA5C91DA5ECD1;};};}; buildConfigurationList = C46B38853C08B407E53E88D9 /* project configurations */; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = A02C83A7DBD96295BEAEFB72 /* Main */; minimizedProjectReferenceProxies = 1; packageReferences = (E6966EFE90238F28CF0C9DF5 /* StillwayKit package */,); preferredProjectObjectVersion = 77; productRefGroup = 068F80C7519D0528FB08E821 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (1AB01B5DC4CCA5C91DA5ECD1 /* Stillway */, C388B67CF0820353059DDCA6 /* StillwayUITests */, B2794BCF2474C11C5C01D09E /* StillwayTests */,);};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7997353BBB6E901DB077E17E /* app resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		6596217F08D91FFD48921270 /* ui resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		701753EA98AB1EC978669819 /* unit resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9CF7DFEBCCE13F1AB31ED827 /* app sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		2AE56DB9423DC8A7C8BACDCD /* ui sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		0A4A3199CCA12801009A2A5C /* unit sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3326278D0EF31784B6DB75F5 /* app dependency */ = {isa = PBXTargetDependency; target = 1AB01B5DC4CCA5C91DA5ECD1 /* Stillway */; targetProxy = 431387EB7262E1CFC79B125E /* proxy */;};
+		73B4CDF1E77C053AD9D91E70 /* unit dependency */ = {isa = PBXTargetDependency; target = 1AB01B5DC4CCA5C91DA5ECD1 /* Stillway */; targetProxy = F5A8FC93792DB4424DFD499F /* unit proxy */;};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		4A82E8A0F3530FA707F49670 /* project Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; ENABLE_USER_SCRIPT_SANDBOXING = YES; GCC_C_LANGUAGE_STANDARD = gnu17; IPHONEOS_DEPLOYMENT_TARGET = 26.0; LOCALIZATION_PREFERS_STRING_CATALOGS = YES; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; GCC_OPTIMIZATION_LEVEL = 0; ONLY_ACTIVE_ARCH = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; name = Debug;};
+		1A0FDD1B8F0357F6959505AB /* project Release */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; ENABLE_USER_SCRIPT_SANDBOXING = YES; GCC_C_LANGUAGE_STANDARD = gnu17; IPHONEOS_DEPLOYMENT_TARGET = 26.0; LOCALIZATION_PREFERS_STRING_CATALOGS = YES; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = wholemodule; VALIDATE_PRODUCT = YES;}; name = Release;};
+		7A1CD5152199C61FAD311091 /* app Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Config/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = Stillway; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; MARKETING_VERSION = 1.0.0; PRODUCT_BUNDLE_IDENTIFIER = com.krishnasathvik.stillway; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; SWIFT_EMIT_LOC_STRINGS = YES;}; name = Debug;};
+		D3EB0F3C7CA04E5C6C1F8543 /* app Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Config/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = Stillway; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; MARKETING_VERSION = 1.0.0; PRODUCT_BUNDLE_IDENTIFIER = com.krishnasathvik.stillway; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; SWIFT_EMIT_LOC_STRINGS = YES;}; name = Release;};
+		B4347EE5610FFAF18FE92DE5 /* ui Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.krishnasathvik.stillway.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; TEST_TARGET_NAME = Stillway; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0;}; name = Debug;};
+		092FC888E9CC7A071D6B346D /* unit Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.krishnasathvik.stillway.tests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Stillway.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Stillway"; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0;}; name = Debug;};
+		4309249D6BF0A2CD802516E8 /* ui Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.krishnasathvik.stillway.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; TEST_TARGET_NAME = Stillway; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0;}; name = Release;};
+		3C9BD1F66FD244F1AC123D9B /* unit Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.krishnasathvik.stillway.tests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Stillway.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Stillway"; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0;}; name = Release;};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C46B38853C08B407E53E88D9 /* project configurations */ = {isa = XCConfigurationList; buildConfigurations = (4A82E8A0F3530FA707F49670 /* project Debug */, 1A0FDD1B8F0357F6959505AB /* project Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		8F8EDD7F92E58D80A285DBDF /* app configurations */ = {isa = XCConfigurationList; buildConfigurations = (7A1CD5152199C61FAD311091 /* app Debug */, D3EB0F3C7CA04E5C6C1F8543 /* app Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		50ECB47E8316760520C93B3B /* ui configurations */ = {isa = XCConfigurationList; buildConfigurations = (B4347EE5610FFAF18FE92DE5 /* ui Debug */, 4309249D6BF0A2CD802516E8 /* ui Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		E35EADF83B3266AB9420D935 /* unit configurations */ = {isa = XCConfigurationList; buildConfigurations = (092FC888E9CC7A071D6B346D /* unit Debug */, 3C9BD1F66FD244F1AC123D9B /* unit Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		E6966EFE90238F28CF0C9DF5 /* StillwayKit package */ = {isa = XCLocalSwiftPackageReference; relativePath = Packages/StillwayKit;};
+/* End XCLocalSwiftPackageReference section */
+
+
+/* Begin XCSwiftPackageProductDependency section */
+		F703DA37B4309144EBE96B25 /* StillwayKit product */ = {isa = XCSwiftPackageProductDependency; productName = StillwayKit;};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 9E727FDD3AEC8274F4668544 /* Project */;
+}

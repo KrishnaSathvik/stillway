@@ -1,0 +1,193 @@
+import StillwayKit
+import SwiftUI
+
+/// "What's your next film?" One box, one lamp, and the light falling on the films you have.
+struct Home: View {
+    @Environment(Studio.self) private var studio
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var text = ""
+    @State private var length: Double? = 60
+    @State private var shape: Shape = .wide
+    @State private var limit: Double?
+    @State private var sheet: Ask?
+    @State private var writing = false
+    @State private var lit: CGFloat = 0
+    @FocusState private var typing: Bool
+    enum Ask: Identifiable { case length, shape, limit; var id: Self { self } }
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Headline(one: "What’s your next film?", two: "One sentence is enough.").padding(.top, 14)
+                    box.padding(.top, 20).id("box")
+                    choices.padding(.top, 2)
+                    lamp.padding(.top, 14)
+                    stack
+                }.sides().padding(.bottom, 30)
+            }.scrollDismissesKeyboard(.interactively).scrollBounceBehavior(.always)
+                .onChange(of: typing) { if $1 { withAnimation { scroll.scrollTo("box", anchor: .top) } } }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack { HStack(spacing: 8) { Mark(); Text("Stillway").font(.brand).tracking(-0.4) }; Spacer(); Button { studio.go(.settings) } label: { Text("Settings").font(.body2).foregroundStyle(Color.quiet).frame(minHeight: 44) }.buttonStyle(Bare()).accessibilityIdentifier("settings") }
+                .foregroundStyle(Color.ink).frame(height: 50).sides().background(Color.paper.opacity(0.97))
+        }
+        .background(Color.paper)
+        .sheet(item: $sheet) { which in
+            switch which {
+            case .length: LengthSheet(length: $length)
+            case .shape: ShapeSheet(shape: $shape)
+            case .limit: LimitSheet(limit: $limit)
+            }
+        }
+        .onAppear { length = studio.prefs.length == 0 ? nil : studio.prefs.length; shape = studio.prefs.shape; if text.isEmpty { text = Demo.typed }; withAnimation(still ? nil : .smooth(duration: 0.9)) { lit = 1 } }
+        .onChange(of: length) { studio.prefs.length = $1 ?? 0 }.onChange(of: shape) { studio.prefs.shape = $1 }
+        .onChange(of: studio.path) { if $1.isEmpty { text = Demo.typed; writing = false } }
+    }
+
+    var box: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TextField("", text: $text, prompt: Text("A film about my grandfather’s radio shop").foregroundStyle(Color.faint), axis: .vertical)
+                .font(.lead).tracking(-0.3).lineLimit(2...6).lineSpacing(3).foregroundStyle(Color.ink).tint(.change).focused($typing).accessibilityLabel("What’s your film about?").accessibilityIdentifier("idea")
+            HStack(spacing: 0) {
+                ForEach([("Script", Route.script), ("Photos", .photos), ("Voice", .voice), ("Clips", .clips)], id: \.0) { n, r in
+                    Button(n) { typing = false; studio.go(r) }.font(.body2).tracking(-0.2).foregroundStyle(Color.quiet).frame(minHeight: 44).padding(.trailing, 20).accessibilityLabel("Start from \(n.lowercased())").accessibilityIdentifier("from-\(n)")
+                }
+                Spacer(minLength: 0)
+                Button { typing = false; studio.go(.ideas) } label: { Text("Ideas").font(.body2).tracking(-0.2).foregroundStyle(Color.quiet) }.frame(minHeight: 44).accessibilityIdentifier("from-Ideas")
+            }.buttonStyle(Bare())
+        }.padding(.horizontal, 18).padding(.top, 17).padding(.bottom, 5)
+            .background(Color.paper, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(typing ? Color.quiet : Color.line, lineWidth: 1))
+            .contentShape(Rectangle()).onTapGesture { typing = true }
+    }
+
+    var choices: some View {
+        HStack(spacing: 22) {
+            choice(length.map { Say.length($0) } ?? "Any length", "length") { sheet = .length }
+            choice(shape.name, "shape") { sheet = .shape }
+            if studio.painter != nil { choice(limit.map { "Up to \(Say.money($0))" } ?? "No limit", "limit") { sheet = .limit } }
+        }.padding(.leading, 18)
+    }
+    func choice(_ t: String, _ id: String, _ act: @escaping () -> Void) -> some View {
+        Button { typing = false; act() } label: { HStack(spacing: 5) { Text(t).font(.body2).tracking(-0.2); Icon("chevron.down", 10, .medium) }.foregroundStyle(Color.ink).frame(minHeight: 44) }.buttonStyle(Bare()).accessibilityIdentifier("choose-\(id)")
+    }
+
+    var ready: Bool { !text.trimmed.isEmpty }
+    var lamp: some View {
+        Button(action: plan) {
+            ZStack { HStack(spacing: 10) { Text("See the plan"); Icon("arrow.right", 16, .medium) }.opacity(writing ? 0 : 1); if writing { HStack(spacing: 10) { ProgressView().tint(.paper); Text("Writing the plan") } } }
+        }.buttonStyle(Lamp()).disabled(writing).frame(maxWidth: .infinity).accessibilityIdentifier("plan")
+    }
+    /// Never a dead button: without words it takes you to the box.
+    func plan() {
+        guard ready else { typing = true; return }
+        typing = false
+        let idea = text.trimmed, wish = PlanMaker.Wish(length: length, shape: shape)
+        writing = true
+        Task {
+            var f: Film
+            if Author.isHere, let w = try? await Author.film(idea: idea, wish: wish) { f = w } else { f = PlanMaker.film(idea: idea, wish: wish) }
+            if f.limit == nil { f.limit = limit }
+            studio.add(f); studio.go(.plan(f.id))
+        }
+    }
+
+    /// The light: a film that doesn't exist yet, then yours, each one larger than the last.
+    var stack: some View {
+        let films = Array(studio.live.prefix(3))
+        return GeometryReader { g in
+            let w = g.size.width, tops: [CGFloat] = films.count >= 3 ? [40, 86, 150, 238] : films.count == 2 ? [44, 104, 188] : [50, 132], last = tops[films.count], slope = w / 2 / last
+            ZStack(alignment: .top) {
+                Cone(slope: slope, warm: tops[0] + 6, on: lit * (ready ? 1 : 0.55)).frame(height: last)
+                ForEach(Array(films.reversed().enumerated()).reversed(), id: \.element.id) { i, f in
+                    let y = tops[i + 1], ww = 2 * slope * y, h = i == films.count - 1 ? ww * 0.72 : (tops[i + 2] - y) + 22
+                    Button { studio.go(f.stage == .made ? .film(f.id) : .plan(f.id)) } label: {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Cover(film: f).frame(width: ww, height: h)
+                            if i == films.count - 1 { Caption(film: f).frame(width: ww, alignment: .leading).padding(.top, 11) }
+                        }
+                    }.buttonStyle(Bare()).offset(y: y).accessibilityLabel("\(f.title). \(Caption.state(f))").accessibilityIdentifier("film-\(i)")
+                }
+                Button { typing = true } label: {
+                    Glow().overlay(alignment: .topLeading) { Text("Your next\nfilm").font(.small).foregroundStyle(.white).padding(9) }.frame(width: 2 * slope * tops[0], height: tops[1] - tops[0] + 16).clipShape(RoundedRectangle(cornerRadius: 6)).opacity(lit)
+                }.buttonStyle(Bare()).offset(y: tops[0]).accessibilityHidden(true)
+                if !films.isEmpty {
+                    Button { studio.go(.films) } label: { HStack(spacing: 6) { Text("All films"); Icon("arrow.right", 13) }.font(.body2).foregroundStyle(Color.quiet).frame(minHeight: 44) }.buttonStyle(Bare())
+                        .frame(maxWidth: .infinity, alignment: .trailing).offset(y: last + w * 0.72 + 1).accessibilityIdentifier("all-films")
+                }
+            }
+        }.frame(height: (films.count >= 3 ? 238 : films.count == 2 ? 188 : 132) + 353 * 0.72 + 70)
+    }
+}
+
+/// A film's own picture: the moment someone picked, or its strongest scene.
+struct Cover: View {
+    let film: Film; var corner: CGFloat = 6
+    var best: Scene? {
+        if let t = film.coverAt, let s = Timing(film).slot(at: t) { return film[s.id] }
+        let with = film.scenes.filter { $0.picture != nil }
+        return film.isExample ? film.scenes.first { $0.name == "Goodbye" } ?? with.first : with.isEmpty ? nil : with[min(with.count - 1, with.count * 2 / 3)]
+    }
+    var body: some View {
+        if let s = best { Photo(picture: s.picture, film: film.id, frame: s.frame, look: s.look ?? film.look, most: 1100, corner: corner, at: s.clipStart) }
+        else { Glow().overlay(alignment: .topLeading) { Text(film.title).font(.lead).foregroundStyle(.white).padding(14).multilineTextAlignment(.leading) }.clipShape(RoundedRectangle(cornerRadius: corner)) }
+    }
+}
+struct Caption: View {
+    let film: Film
+    static func state(_ f: Film) -> String { f.isExample ? "An example to watch and change" : f.stage == .made ? "Ready to watch" : f.emptyScenes.isEmpty ? "Ready to make" : "\(Say.count(f.emptyScenes.count, "scene")) \(f.emptyScenes.count == 1 ? "needs" : "need") a picture" }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(film.title).font(.strong).tracking(-0.2).foregroundStyle(Color.ink).lineLimit(1)
+            HStack(spacing: 7) { Dot(film.stage == .made ? .done : .change, 6); Text(Self.state(film)).font(.small).foregroundStyle(Color.quiet) }
+        }.padding(.trailing, 90)
+    }
+}
+
+// MARK: The three choices
+
+struct LengthSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var length: Double?
+    @State private var own = 60.0
+    var body: some View {
+        Sheet("How long?", "You can change it later.") {
+            ForEach([15.0, 30, 60, 120, 180], id: \.self) { l in Pick(Say.length(l).capitalizedFirst, on: length == l) { length = l; dismiss() } }
+            Pick("Whatever it needs", on: length == nil) { length = nil; dismiss() }
+            HStack { Text("Or exactly \(Say.length(own))").font(.body2); Spacer(); Button("Use this") { length = own; dismiss() }.buttonStyle(Words()).font(.strong) }.padding(.top, 14)
+            Ruler(value: $own, range: 10...300, step: 5, ends: ("10 seconds", "5 minutes"), name: "Length", say: Say.length)
+        }.onAppear { own = length ?? 60 }
+    }
+}
+struct ShapeSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var shape: Shape
+    var body: some View {
+        Sheet("What shape?", "Your photos are cut to fit, faces first.") {
+            ForEach(Shape.allCases) { s in
+                Button { shape = s; dismiss() } label: {
+                    HStack(spacing: 18) {
+                        ShapeMark(shape: s, on: shape == s).frame(width: 46, height: 46)
+                        VStack(alignment: .leading, spacing: 2) { Text(s.name).font(shape == s ? .strong : .body2); Text(s.good).font(.small).foregroundStyle(Color.quiet) }
+                        Spacer(); Dot(.here).opacity(shape == s ? 1 : 0)
+                    }.foregroundStyle(Color.ink).padding(.vertical, 10).hair().contentShape(Rectangle())
+                }.buttonStyle(Bare()).accessibilityAddTraits(shape == s ? .isSelected : []).accessibilityIdentifier("shape-\(s.rawValue)")
+            }
+        }
+    }
+}
+struct ShapeMark: View {
+    let shape: Shape, on: Bool
+    var body: some View { GeometryReader { g in let r = shape.ratio, m = min(g.size.width, g.size.height), w = r >= 1 ? m : m * r, h = r >= 1 ? m / r : m; RoundedRectangle(cornerRadius: 3).strokeBorder(on ? Color.ink : Color.faint, lineWidth: 1.3).frame(width: w, height: h).position(x: g.size.width / 2, y: g.size.height / 2) }.accessibilityHidden(true) }
+}
+struct LimitSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var limit: Double?
+    var body: some View {
+        Sheet("Spend how much at most?", "Only for pictures and voices made by your service.") {
+            ForEach([1.0, 5, 10, 25], id: \.self) { l in Pick("Up to \(Say.money(l))", on: limit == l) { limit = l; dismiss() } }
+            Pick("No limit for this film", "Your limits in Settings still count.", on: limit == nil) { limit = nil; dismiss() }
+        }
+    }
+}
+extension String { var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() } }

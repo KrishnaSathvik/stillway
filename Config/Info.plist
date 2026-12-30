@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>StillwayText-Light.ttf</string>
+		<string>StillwayText-Regular.ttf</string>
+		<string>StillwayText-Medium.ttf</string>
+		<string>StillwayText-Semi.ttf</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Stillway records your voice for the films you make. Recordings stay on your iPhone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Stillway writes down what you say, on your iPhone, so it can add captions and split your story into scenes.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Stillway adds the films and covers you save to your Photos. It can’t see what’s already there.</string>
+</dict>
+</plist>

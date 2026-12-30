@@ -36,7 +36,8 @@ public struct Film: Codable, Identifiable, Equatable, Sendable, Hashable {
     public var sayings: [Saying] = []
     /// The moment used as the cover, in seconds.
     public var coverAt: Double?
-    public var note = ""
+    /// How made pictures look: "Watercolor". Nil means like real photos.
+    public var style: String?
     /// The film this one was cut from.
     public var cutFrom: UUID?
 
@@ -95,6 +96,8 @@ public struct Scene: Codable, Identifiable, Equatable, Sendable, Hashable {
     public var spoken: Spoken?
     public var people: [UUID] = []
     public var place: UUID?
+    /// Something a connected service should make for this scene. Nil means the person brings the picture.
+    public var wanted: Wanted?
 
     public init(name: String, words: String = "", see: String = "", ask: String? = nil, length: Double? = nil) {
         self.name = name; self.words = words; self.see = see; self.ask = ask; self.length = length
@@ -111,6 +114,19 @@ public struct Scene: Codable, Identifiable, Equatable, Sendable, Hashable {
         keepsClipSound = picture.kind == .clip && !hasWords
         if picture.kind == .clip { move = Move(.still) }
     }
+}
+
+/// What a service should make for a scene.
+public struct Wanted: Codable, Equatable, Sendable, Hashable {
+    /// A new picture. Without it, the scene's own photo is used.
+    public var picture: Bool
+    /// Moving for a few seconds instead of standing still.
+    public var moving: Bool
+    /// In the person's words. Empty means the scene's own description.
+    public var ask: String
+    /// The picture is made and only needs to move, or nothing is left to do.
+    public var from: ServiceID
+    public init(picture: Bool = true, moving: Bool = false, ask: String = "", from: ServiceID = .fal) { self.picture = picture; self.moving = moving; self.ask = ask; self.from = from }
 }
 
 /// A photo or a clip in a scene.
