@@ -65,8 +65,7 @@ final class Stage: @unchecked Sendable {
         if let c = film.closing, c.overPicture { let st = timing.length - c.length; if t > st { out = over(card(c, at: t - st, length: c.length, start: 0.2), dark(out, 0.32 * band(t - st, 0, c.length + 1, 0.6))) } }
         // A scene without a picture already shows its words, large.
         if scenes[i].picture != nil || scenes[i].text != nil, let line = captions.first(where: { $0.start <= t && t < $0.end }), !(film.opening?.overPicture == true && t < (film.opening?.length ?? 0) && film.captions.place == .middle) { out = caption(line, at: t, over: out) }
-        // Out of the dark at the start, back into it at the end.
-        if timing.opening == 0, t < 0.35 { out = fade(paper, out, ease(t / 0.35)) }
+        // It starts on the picture itself, because the first moment is what Photos and a message show of a film. It ends in the dark.
         if t > timing.length - 0.5 { out = fade(out, paper, ease((t - timing.length + 0.5) / 0.5)) }
         return out.cropped(to: frame)
     }

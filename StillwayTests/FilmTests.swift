@@ -48,6 +48,8 @@ import UIKit
         #expect(abs(length - t.length) < 0.25, "the film is \(length), the plan says \(t.length)")
         let v = try #require(try await a.loadTracks(withMediaType: .video).first), size = try await v.load(.naturalSize)
         #expect(size == CGSize(width: 1280, height: 720))
+        // The first moment is what Photos shows of a film, so it isn't dark.
+        let first = light(try await frame(u, 0)); #expect(first.max()! - first.min()! > 0.15 && first.reduce(0, +) / Double(first.count) > 0.08, "the film starts in the dark")
         // Every scene shows a picture, and no two scenes in a row look the same.
         var last: [Double]?
         for s in t.slots { let p = light(try await frame(u, s.start + s.length * 0.55)); let m = p.reduce(0, +) / Double(p.count); #expect(m > 0.02 && p.max()! - p.min()! > 0.1, "\(f[s.id]!.name) is blank"); if let last { #expect(apart(p, last) > 0.02, "\(f[s.id]!.name) looks like the one before") }; last = p }

@@ -12,6 +12,8 @@ look=${2:-light}; if [[ "$look" == small* ]]; then
   if [ -z "$SMALL" ]; then rt=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.platform=="iOS" and .isAvailable and (.version|startswith("26")))]|last.identifier'); for t in iPhone-SE-3rd-generation iPhone-13-mini iPhone-16e; do SMALL=$(xcrun simctl create Small com.apple.CoreSimulator.SimDeviceType.$t "$rt" 2>/dev/null) && break; done; echo "$SMALL" > .git/small; fi
   SIM=$SMALL
 fi
+# A new person has a new phone: nothing in Photos but the photos below.
+[ $part = ways ] && { xcrun simctl shutdown "$SIM" 2>/dev/null; xcrun simctl erase "$SIM"; rm -f .git/photos-$SIM; }
 xcrun simctl boot "$SIM" 2>/dev/null; xcrun simctl bootstatus "$SIM" -b > /dev/null
 if [ $part = ways ]; then
   [[ "$look" == *dark ]] && c=dark || c=light; xcrun simctl ui "$SIM" appearance $c

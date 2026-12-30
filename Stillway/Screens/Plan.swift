@@ -58,7 +58,7 @@ struct PlanScreen: View {
 
     // MARK: What to do now, in words
 
-    var count: String { Say.count(film.scenes.count, film.origin == .photos ? "photo" : film.origin == .clips ? "video" : "scene") }
+    var count: String { Say.count(film.scenes.count, film.origin == .photos ? (film.scenes.contains { $0.picture?.kind == .clip } ? "scene" : "photo") : film.origin == .clips ? "video" : "scene") }
     var head: (String, String) {
         switch step {
         case .story:
@@ -153,7 +153,13 @@ struct PlanScreen: View {
         items = []; bringing = (0, list.count)
         Task {
             let r = await PhotosIn.bring(list, into: film.id, shelf: studio.shelf) { bringing = ($0, list.count) }
-            studio.change(film.id, "Add photos") { PlanMaker.fill(&$0, with: r.got, extras: true) }
+            // A longer video starts at its liveliest moment.
+            var from: [String: Double] = [:]
+            for p in r.got.map(\.picture) where p.kind == .clip { if let l = p.clipLength, let u = Files(shelf: studio.shelf, film: film.id).url(p.file) { from[p.file] = await PhotosIn.bestMoment(u, length: l, want: min(l, 6)) } }
+            studio.change(film.id, "Add photos") { f in
+                PlanMaker.fill(&f, with: r.got, extras: true)
+                for i in f.scenes.indices { if let n = f.scenes[i].picture?.file, let t = from[n] { f.scenes[i].clipStart = t } }
+            }
             bringing = nil; if r.failed > 0 { missed = r.failed }
         }
     }
