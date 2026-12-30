@@ -15,6 +15,8 @@ start)
   first=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[]|select(.status=="in_progress")]|sort_by(.started_at)|first|.name'); [[ -z "$first" || "$first" == *"($ON)"* ]] || { echo "$first is on it."; touch .git/over; };;
 round)
   [ -f .git/over ] && exit 0
+  # Whatever the last round made and didn't hand over yet.
+  for d in given shots; do [ -n "$(ls $d 2>/dev/null)" ] && scripts/hand.sh $d "HANDED $d" && rm -rf $d; done
   for i in $(seq 100); do
     git fetch -q origin "$BRANCH" 2>/dev/null; 
     if [ "${LANE:-main}" = tests ]; then mine='\[tests\]|\[stop all\]'; else mine='\[bench\]|\[build\]|\[pictures\]|\[release\]|\[film\]|\[tests here\]|\[stop\]|\[stop all\]'; fi
