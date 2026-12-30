@@ -45,7 +45,7 @@ struct PlanScreen: View {
             }
         }
         .alert(missed == 1 ? "One photo couldn’t be read." : "\(missed ?? 0) photos couldn’t be read.", isPresented: Binding(get: { missed != nil }, set: { if !$0 { missed = nil } })) { Button("OK") {} } message: { Text("They may still be in iCloud. Open them in Photos first, then add them again.") }
-        .onAppear { if let d = Demo.sheet { sheet = ["story": .story, "shape": .shape, "pictures": .pictures, "send": .send][d] }; withAnimation(still ? nil : .smooth(duration: 0.8).delay(0.15)) { lit = 1 } }
+        .onAppear { if let d = Demo.sheet { let all: [String: Ask] = ["story": .story, "shape": .shape, "pictures": .pictures, "send": .send]; sheet = all[d] }; withAnimation(still ? nil : .smooth(duration: 0.8).delay(0.15)) { lit = 1 } }
     }
 
     // MARK: The lamp and its rays

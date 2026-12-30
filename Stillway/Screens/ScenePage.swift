@@ -64,7 +64,7 @@ struct SceneScreen: View {
             case .send(let f): SendSheet(film: f, quote: studio.quote(f)) { let id = s.id, w = f[s.id]?.wanted; studio.change(film.id, "Have \(s.name) made") { $0[id]?.wanted = w }; Task { await studio.making(film.id).touchUp(); if case .failed(let why) = studio.making(film.id).state { studio.note = .init(text: why) } } }
             }
         }
-        .onAppear { words = s.words; if let d = Demo.sheet { sheet = ["move": .move, "frame": .frame, "trim": .trim, "text": .text, "sound": .sound, "look": .look, "join": .join, "people": .people, "make": .make][d] } }.onDisappear { saveWords() }
+        .onAppear { words = s.words; if let d = Demo.sheet { let all: [String: Ask] = ["move": .move, "frame": .frame, "trim": .trim, "text": .text, "sound": .sound, "look": .look, "join": .join, "people": .people, "make": .make]; sheet = all[d] } }.onDisappear { saveWords() }
         .onChange(of: typing) { if !$1 { saveWords() } }
     }
 
