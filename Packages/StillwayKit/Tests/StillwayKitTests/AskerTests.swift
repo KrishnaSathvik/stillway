@@ -55,8 +55,8 @@ import Testing
         #expect(Timing(change("shorter", f)!.film).length < 50); #expect(Timing(change("slower", f)!.film).length > 65)
         let p = change("make scene 2 five seconds", f); #expect(p?.film.scenes[1].length == 5)
         // The words set a floor.
-        let q = change("make it 30 seconds")!
-        #expect(Timing(q.film).length > 31); #expect(q.notes.contains { $0.contains("to say") })
+        let q = change("make it 60 seconds")!
+        #expect(Timing(q.film).length > 61); #expect(q.notes.contains { $0.contains("words need") })
         f.scenes = []; if case .cannot = ask("shorter", f) {} else { Issue.record("empty") }
         #expect(ask("create a 30-second trailer from this film") == .open(.cut(30), say: "Make a version of 30 seconds"))
     }

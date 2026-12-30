@@ -18,4 +18,4 @@ Everything here was in the full feature list. Nothing in the app points to any o
 - **Finding every wrong hand, face or prop in made pictures.** "Check it over" looks for what can be known for certain: empty scenes, a voice that rushes, clips that end too soon, the same photo twice, missing captions, the wrong length.
 
 ## Left for later because the first version is clearer without it
-- Charts, maps and counters. Speakers told apart in one recording. Importing a PDF or a slide deck (text files work; anything else can be pasted). A shared library of all photos across films (search finds scenes in every film). Folders (there are series and stars).
+- Charts, maps and counters. Speakers told apart in one recording. Slide decks (scripts from PDF, Word and text files work; anything else can be pasted). A shared library of all photos across films (search finds scenes in every film). Folders (there are series and stars).

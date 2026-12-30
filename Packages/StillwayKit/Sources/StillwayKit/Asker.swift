@@ -58,14 +58,20 @@ public struct Asker: Sendable {
         if has(low, ["undo", "go back to before", "put it back", "take that back", "never mind that", "revert"]) { return .undo }
 
         // "scenes 2 and 3" must not be split at the "and".
-        low = low.replacingOccurrences(of: #"(\d+)(?:th|nd)?\s*(?:and|&)\s*(?:scene\s*)?(\d+)(?:th|nd)?\b"#, with: "$1,$2", options: .regularExpression)
-        let parts = low.replacingOccurrences(of: #"\s(?:and then|and also|and|then|also|plus|but)\s|[;.!?]\s"#, with: "|", options: .regularExpression)
+        low = low.replacingOccurrences(of: #"(\d+)(?:th|nd|st|rd)?\s*(?:and|&)\s*(?:scene\s*)?(\d+)(?:th|nd|st|rd)?\b"#, with: "$1,$2", options: .regularExpression)
+        let parts = low.replacingOccurrences(of: #"\s(?:and then|and also|and|then|also|plus|but(?! not))\s|[;.!?]\s"#, with: "|", options: .regularExpression)
             .split(separator: "|").map { " " + String($0).trimmed + " " }.filter { !$0.trimmed.isEmpty }
 
         var film2 = film, titles: [String] = [], buttons: [String] = [], notes: [String] = [], touched: Set<Scene.ID> = [], missed: [String] = [], scope: Scope?
         var first: Answer?
-        for (n, part) in (parts.isEmpty ? [low] : parts).enumerated() {
-            let found = self.scope(part, film2)
+        for (n, whole) in (parts.isEmpty ? [low] : parts).enumerated() {
+            // "Black and white except the ending": everything but what comes after.
+            var part = whole, found: Scope?
+            if let r = whole.range(of: #"\s(?:except(?: for)?|apart from|but not|other than|all but)\s"#, options: .regularExpression), let out = self.scope(" " + String(whole[r.upperBound...]).trimmed + " ", film2), !out.ids.isEmpty {
+                part = String(whole[..<r.lowerBound]) + " "
+                let inside = self.scope(part, film2)?.ids ?? film2.scenes.map(\.id), rest = inside.filter { !out.ids.contains($0) }
+                if !rest.isEmpty { found = Scope(ids: rest, name: "everything except \(out.name)") }
+            } else { found = self.scope(whole, film2) }
             let use = found ?? (n > 0 ? scope : nil)
             switch one(part, scope: use, film: film2, quotes: quotes, notes: &notes) {
             case .did(let new, let title, let button, let ids):
@@ -119,7 +125,7 @@ public struct Asker: Sendable {
         }
         if let m = t.firstMatch(of: /(?:scene|picture|photo|clip|shot)\s*(?:number\s*)?(\d+)\b/), let i = Int(m.1) { return at(i) ?? Scope(ids: [], name: "scene \(i)") }
         if let m = t.firstMatch(of: /(\d+)(?:th|nd|rd|st)\s+(?:scene|picture|photo|clip|shot|1)/), let i = Int(m.1) { return at(i) ?? Scope(ids: [], name: "scene \(i)") }
-        if let m = t.firstMatch(of: /(?:first|1th)\s+(\d+)\s+(?:scenes|pictures|photos|clips|shots)/), let k = Int(m.1) { return Scope(ids: s.prefix(k).map(\.id), name: "the first \(min(k, n)) scenes") }
+        if let m = t.firstMatch(of: /(?:first|1st)\s+(\d+)\s+(?:scenes|pictures|photos|clips|shots)/), let k = Int(m.1) { return Scope(ids: s.prefix(k).map(\.id), name: "the first \(min(k, n)) scenes") }
         if let m = t.firstMatch(of: /last\s+(\d+)\s+(?:scenes|pictures|photos|clips|shots)/), let k = Int(m.1) { return Scope(ids: s.suffix(k).map(\.id), name: "the last \(min(k, n)) scenes") }
         if has(t, ["this scene", "this one", "this picture", "this photo", "this clip", "this part"]), let c = current, let x = film[c] { return Scope(ids: [c], name: x.name) }
         if has(t, ["last scene", "final scene", "last picture", "last photo", "last clip", "last shot"]) { return at(n) }
@@ -183,6 +189,8 @@ public struct Asker: Sendable {
                 return .did(g, title: end ? "End with “\(q)”" : "Open with “\(q)”", button: "Add the title", Set([end ? film.scenes.last!.id : film.scenes[0].id]))
             }
             if has(t, ["add", "put", "show", "with"]) {
+                // There is one already: the place to change it is more use than "it's already like that".
+                if end ? film.closing != nil : film.opening != nil { return .other(.open(.titles, say: "Change the titles")) }
                 if end { g.closing = TitleCard("The end") } else { g.opening = TitleCard(film.title) }
                 return .did(g, title: end ? "Add a closing title" : "Open with the film’s title", button: "Add the title", Set([end ? film.scenes.last!.id : film.scenes[0].id]))
             }
@@ -247,6 +255,7 @@ public struct Asker: Sendable {
         }
 
         // Words on the picture
+        if quote == nil, has(t, ["text", "writing", "letters", "font"]), has(t, ["bigger", "larger", "smaller", "big", "small", "large"]) { return captions(" captions" + t, film: film) ?? .no }
         if let q = quote, has(t, ["write", "text", "put", "show", "add", "on screen", "over"]) {
             let target = scope?.ids ?? current.map { [$0] } ?? [film.scenes[0].id]
             let place: ScreenText.Place = has(t, ["top"]) ? .top : has(t, ["bottom"]) ? .bottom : .middle
@@ -372,7 +381,9 @@ public struct Asker: Sendable {
                 notes.append("The voice speaks a little faster so the words fit.")
             }
         }
-        if got > goal + 0.5 { notes.append("The words take \(Say.length(got)) to say. To get to \(Say.length(goal)), take some out or make a shorter version.") }
+        // Far from what was asked: a version with fewer scenes gets there without rushing anyone.
+        if got > goal + max(2, goal * 0.08), goal >= 8, goal <= now.length - 2 { return .other(.open(.cut(goal), say: "Make a version of \(Say.length(goal))")) }
+        if got > goal + 0.5 { notes.append("The words need \(Say.length(got)). Take some out to get to \(Say.length(goal)).") }
         if abs(got - now.length) < 0.3 { return .other(.cannot(notes.last ?? "It’s already \(Say.length(now.length)).")) }
         let changed = zip(Timing(film).slots, Timing(g).slots).filter { abs($0.length - $1.length) > 0.04 }.map(\.0.id)
         return .did(g, title: "Make it \(Say.length(got))", button: "Make it \(Say.length(got))", Set(changed))

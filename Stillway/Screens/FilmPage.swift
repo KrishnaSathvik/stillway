@@ -130,9 +130,19 @@ struct FilmScreen: View {
                         }
                     }.sides()
                 }.scrollIndicators(.hidden).buttonStyle(Bare()).hair(.top)
-                if let told { changed(told) }
+                if let told { changed(told) } else if film.stage == .made, !owed.isFree { waits }
             }
         }
+    }
+    /// Something a service still has to make. It waits until the price is accepted.
+    var owed: Quote { studio.quote(film) }
+    var waits: some View {
+        let n = Set(owed.lines.map(\.scene)).count
+        return HStack(spacing: 18) {
+            HStack(spacing: 8) { Dot(.change, 6); Text("\(Say.count(n, "scene")) \(n == 1 ? "waits" : "wait") for \(Say.list(owed.services.map(\.name)))").font(.small).foregroundStyle(Color.ink).lineLimit(1) }
+            Spacer(minLength: 0)
+            Button("Make for \(Say.money(owed.total))") { sheet = .send(film, owed) }.font(.smallStrong).accessibilityIdentifier("make-waiting")
+        }.foregroundStyle(Color.ink).buttonStyle(Bare()).frame(minHeight: 48).sides().hair(.top)
     }
     func changed(_ what: String) -> some View {
         HStack(spacing: 18) {

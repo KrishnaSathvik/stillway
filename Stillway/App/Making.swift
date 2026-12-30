@@ -13,6 +13,8 @@ import SwiftUI
     /// What is happening, in a few words.
     private(set) var now = ""
     private(set) var spent = 0.0
+    /// What the person said yes to and hasn't been spent yet. Nothing is ever bought without it.
+    @ObservationIgnored var allowed = 0.0
     @ObservationIgnored private var task: Task<Void, Never>?
     init(_ id: Film.ID, _ studio: Studio) { self.id = id; self.studio = studio }
 
@@ -29,14 +31,16 @@ import SwiftUI
     func stop() { task?.cancel(); if state == .working { state = .stopped; for (k, v) in steps where v == .working { steps[k] = .waiting } } }
 
     /// Only what a change needs: the voices of the scenes whose words, pace or voice are different now.
+    /// What costs money waits until its price was shown and accepted.
     func touchUp() async {
         guard state != .working, let f = studio[id] else { return }
-        let need = f.scenes.filter { needsVoice($0, f) || needsPicture($0) }
+        let need = f.scenes.filter { (needsVoice($0, f) || needsPicture($0)) && (allowed > 0.0004 || !costs($0, f)) }
         guard !need.isEmpty else { return }
         state = .working; steps = Dictionary(uniqueKeysWithValues: need.map { ($0.id, .waiting) })
         let t = Task { await run(slow: false) }; task = t; await t.value
     }
 
+    func costs(_ s: Scene, _ f: Film) -> Bool { needsPicture(s) || { if case .service = f.narrator.kind { needsVoice(s, f) } else { false } }() }
     func needsPicture(_ s: Scene) -> Bool { s.wanted.map { $0.picture || $0.moving } ?? false }
     func needsVoice(_ s: Scene, _ f: Film) -> Bool {
         guard s.hasWords else { return false }
@@ -152,12 +156,13 @@ import SwiftUI
     private func buy(_ good: Good, _ what: String, from s: ServiceID, price: Double, needs: Need, _ work: @escaping @Sendable (Services, String) async throws -> Data) async throws -> Data {
         guard let key = studio.keys[s] else { throw ServiceTrouble.key(s) }
         guard studio.prefs.words[s.rawValue] != nil, needs == .words || studio.prefs.photos[s.rawValue] != nil else { throw ServiceTrouble.notAllowed(s) }
+        guard price <= allowed + 0.0005 else { throw ServiceTrouble.notAllowed(s) }
         let f = studio[id]
         let hold = try studio.wallet.hold(price, good, what, from: s, film: id, title: f?.title ?? "", filmLimit: f?.limit)
         do {
             let services = studio.services
             let d = try await StillwayKit.again(studio.wallet.limits.tries, wait: services.wait) { try await work(services, key) }
-            studio.wallet.paid(hold); spent += price
+            studio.wallet.paid(hold); spent += price; allowed = max(0, allowed - price)
             return d
         } catch { studio.wallet.release(hold); throw error }
     }

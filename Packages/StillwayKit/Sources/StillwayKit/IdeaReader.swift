@@ -10,7 +10,7 @@ public struct Idea: Equatable, Sendable {
     public var kind: Kind
     public var mood: Mood
 
-    public enum Kind: String, CaseIterable, Sendable { case person, memory, trip, day, story, thing, howTo, message, pet, general }
+    public enum Kind: String, CaseIterable, Sendable { case person, child, memory, trip, day, story, thing, howTo, explain, message, pet, general }
     public enum Mood: String, Sendable { case calm, warm, hopeful, happy, big, still }
 
     public init(_ text: String) {
@@ -60,6 +60,9 @@ public struct Idea: Equatable, Sendable {
         if let r = s.range(of: #"^(?:please\s+)?(?:can you\s+|could you\s+|i want to\s+|i'd like to\s+|i’d like to\s+|i want\s+|help me\s+)?(?:(?:create|make|build|do|produce|turn|write)\s+)?(?:me\s+)?(?:(?:an?|the|my|one|some)\s+)?(?:[\w’'$:\-]+[\s,]+){0,8}?(?:film|movie|video|short|reel|clip|story|documentary|ad|advert|advertisement|trailer|tribute|montage|slideshow|vlog|tiktok)\s*(?:that is\s+)?(?:about|on|of|for|showing|where|telling|explaining|celebrating|to|with)\s+"#, options: [.regularExpression, .caseInsensitive]) {
             s = String(s[r.upperBound...])
         }
+        // How long, what shape and for how much are said elsewhere on the screen.
+        let extra = #"[\s,;]*(?:\b(?:in|about|around|exactly|under|for|at most|max|less than|not more than|keep it under|with a budget of)\s+)*(?:\$\s?\d+(?:\.\d+)?|\d+\s*(?:dollars|bucks)|(?:\d+|one|two|three|four|five|ten|fifteen|twenty|thirty|sixty|ninety|a|half a)[\s-]*(?:seconds?|secs?|minutes?|mins?)(?:\s+long)?)\s*[.!?]*$"#
+        while let r = s.range(of: extra, options: [.regularExpression, .caseInsensitive]), r.lowerBound > s.startIndex { s = String(s[..<r.lowerBound]) }
         while let l = s.last, ".!?,; ".contains(l) { s.removeLast() }
         return s
     }
@@ -67,6 +70,9 @@ public struct Idea: Equatable, Sendable {
     static let joiners: Set<String> = ["a", "an", "the", "of", "in", "on", "at", "to", "for", "and", "or", "with", "from", "by", "who", "that", "is", "are", "was", "his", "her", "their", "its", "as", "but", "into"]
 
     static func title(from subject: String) -> String {
+        var subject = subject
+        // "A man who misses his childhood friends" is a film about the friends.
+        if let m = subject.firstMatch(of: /(?i)\b(?:misses|miss|missing|remembers|remembering|looks for|searches for|dreams of|waits for)\s+(?:his|her|their|my|our|the|an?|old)?\s*(.{4,})$/) { subject = String(m.1) }
         var words = subject.split(whereSeparator: { $0.isWhitespace }).map(String.init)
         while let f = words.first?.lowercased(), ["a", "an", "the", "my", "our", "how", "about", "some"].contains(f), words.count > 1, !(f == "how" && words.count > 2) { words.removeFirst() }
         // Stop where a new thought begins.
@@ -81,9 +87,11 @@ public struct Idea: Equatable, Sendable {
     }
 
     static func kind(of t: String) -> Kind {
+        if has(t, ["why", "what is", "what are", "how does", "how do", "how did", "explain", "explains", "explained", "explaining", "history of", "facts about", "the science of"]), !has(t, ["how do i", "how do you"]) { return .explain }
         if has(t, ["how to", "how do", "how does", "how i make", "explain", "explains", "explaining", "recipe", "tutorial", "lesson", "teach", "teaches", "learn", "steps", "guide"]) { return .howTo }
         if has(t, ["product", "ad", "advert", "advertisement", "commercial", "sell", "selling", "launch", "brand", "business", "store", "customers", "sale", "app"]) { return .thing }
         if has(t, ["my dog", "my cat", "our dog", "our cat", "puppy", "kitten", "pet"]) { return .pet }
+        if has(t, ["my daughter", "my son", "our daughter", "our son", "my baby", "our baby", "my kid", "my kids", "our kids", "my child", "my niece", "my nephew", "my grandson", "my granddaughter", "first year"]), !has(t, ["wedding", "birthday", "graduation", "party"]) { return .child }
         if has(t, ["wedding", "birthday", "graduation", "party", "anniversary", "concert", "match", "game day", "christmas", "diwali", "holi", "eid", "thanksgiving", "new year", "baby shower", "first day", "day"]) { return .day }
         if has(t, ["trip", "travel", "travelling", "traveling", "vacation", "holiday", "hike", "hiking", "road trip", "journey to", "visit", "national park", "camping", "weekend in", "summer in", "week in", "days in"]) { return .trip }
         if has(t, ["friends", "childhood", "college", "memories", "memory", "misses", "miss", "remember", "school days", "growing up", "nostalgic", "years ago", "used to"]) { return .memory }
@@ -99,7 +107,7 @@ public struct Idea: Equatable, Sendable {
         if has(t, ["fun", "funny", "happy", "party", "upbeat", "energetic", "exciting", "birthday"]) { return .happy }
         if has(t, ["epic", "cinematic", "dramatic", "adventure", "mountain", "mountains"]) { return .big }
         switch kind {
-        case .person, .memory: return .warm
+        case .person, .memory, .child: return .warm
         case .trip: return .big
         case .day, .pet, .thing: return .happy
         case .message: return .hopeful
@@ -123,7 +131,7 @@ enum Numbers {
         for (w, n) in places {
             // "a second" and "10 second" are time, "the second scene" is an order.
             if w == "second" { s = s.replacingOccurrences(of: "\\b(?<=the |scene |my )second\\b(?! long)", with: "2nd", options: .regularExpression); continue }
-            s = s.replacingOccurrences(of: "\\b\(w)\\b", with: "\(n)th", options: .regularExpression)
+            s = s.replacingOccurrences(of: "\\b\(w)\\b", with: "\(n)\(["st", "nd", "rd"].indices.contains(n - 1) ? ["st", "nd", "rd"][n - 1] : "th")", options: .regularExpression)
         }
         return s
     }

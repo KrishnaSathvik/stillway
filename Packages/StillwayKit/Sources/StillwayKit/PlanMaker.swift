@@ -38,6 +38,8 @@ public enum PlanMaker {
 
     static func story(_ idea: Idea) -> String {
         guard !idea.subject.isEmpty else { return "" }
+        // "Happy birthday Priya" is a greeting, not a subject.
+        if Idea.has(idea.subject.lowercased().split(separator: " ").first.map(String.init) ?? "", ["happy", "dear", "congratulations", "congrats", "thank", "thanks", "goodbye", "hello", "hi", "welcome", "good", "merry", "get", "make", "show", "tell", "i", "we", "he", "she", "they", "it", "this", "there", "when", "once"]) { return idea.subject.prefix(1).uppercased() + idea.subject.dropFirst() + "." }
         return "A film about " + lowerFirst(idea.subject) + "."
     }
 

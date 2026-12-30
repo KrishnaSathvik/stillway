@@ -63,7 +63,8 @@ final class Stage: @unchecked Sendable {
         // The film's own title sits over the first picture and steps aside for the first words.
         if let o = film.opening, o.overPicture, t < o.length { out = over(card(o, at: t, length: min(o.length, timing.length), start: 0.25), dark(out, 0.3 * band(t, 0.1, o.length, 0.6))) }
         if let c = film.closing, c.overPicture { let st = timing.length - c.length; if t > st { out = over(card(c, at: t - st, length: c.length, start: 0.2), dark(out, 0.32 * band(t - st, 0, c.length + 1, 0.6))) } }
-        if let line = captions.first(where: { $0.start <= t && t < $0.end }), !(film.opening?.overPicture == true && t < (film.opening?.length ?? 0) && film.captions.place == .middle) { out = caption(line, at: t, over: out) }
+        // A scene without a picture already shows its words, large.
+        if scenes[i].picture != nil || scenes[i].text != nil, let line = captions.first(where: { $0.start <= t && t < $0.end }), !(film.opening?.overPicture == true && t < (film.opening?.length ?? 0) && film.captions.place == .middle) { out = caption(line, at: t, over: out) }
         // Out of the dark at the start, back into it at the end.
         if timing.opening == 0, t < 0.35 { out = fade(paper, out, ease(t / 0.35)) }
         if t > timing.length - 0.5 { out = fade(out, paper, ease((t - timing.length + 0.5) / 0.5)) }
@@ -144,7 +145,7 @@ final class Stage: @unchecked Sendable {
 
     /// A scene without a picture shows its words. Honest, and still a film.
     func words(_ s: Scene) -> CIImage {
-        let t = s.text != nil ? "" : (captions.isEmpty || !s.hasWords) ? (s.hasWords ? s.words : s.name) : ""
+        let t = s.text != nil ? "" : s.hasWords ? s.words : s.name
         guard !t.isEmpty else { return paper }
         return over(text("w" + t, t, size: unit * (t.count > 90 ? 0.052 : t.count > 40 ? 0.066 : 0.084), weight: .light, width: 0.8, place: .middle), paper)
     }

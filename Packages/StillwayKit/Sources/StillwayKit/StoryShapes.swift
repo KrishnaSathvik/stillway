@@ -24,6 +24,26 @@ public enum StoryShapes {
             Beat("Now", "How they look today", "What are they doing these days?", 1),
             Beat("Thank you", "The best photo you have of them", "What would you like to tell them?", 3),
         ]
+        case .child: [
+            Beat("The very beginning", "The first photo you have", "How did it feel to meet them?", 3),
+            Beat("So small", "Hands, feet, a sleeping face", "What do you remember from the first days?"),
+            Beat("The first time", "A first step, a first tooth, a first day", "Which first will you never forget?", 3),
+            Beat("Favorite things", "A toy, a blanket, a book", "What did they never let go of?"),
+            Beat("With you", "You two, or the family", "What do you do together?"),
+            Beat("Making you laugh", "Their funniest face", "What did they do that made you laugh?", 3),
+            Beat("Look at them now", "A photo from this week", "What are they like now?", 3),
+            Beat("One day", "The photo you'd show them when they're grown", "What would you like them to know when they're older?", 3),
+        ]
+        case .explain: [
+            Beat("The question", "The thing itself, as people know it", "What are we about to find out?", 3),
+            Beat("What people think", "A face that doesn't know", "What do most people believe?"),
+            Beat("The short answer", "The clearest picture you have", "What is the answer, in one sentence?", 3),
+            Beat("How it works", "A close look at the main part", "What happens first?", 3),
+            Beat("And then", "The next part, up close", "What does that lead to?"),
+            Beat("An example", "Something from everyday life", "Where can people see this for themselves?", 3),
+            Beat("The surprising part", "Something unexpected", "What did you find most surprising?"),
+            Beat("Remember this", "The first picture again", "What should people remember?", 3),
+        ]
         case .memory: [
             Beat("Today", "Where you are now", "Where are you now, and what brings it back?", 3),
             Beat("A small reminder", "A message, a photo, an old thing", "What made you think of it?"),

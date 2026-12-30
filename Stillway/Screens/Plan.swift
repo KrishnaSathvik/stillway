@@ -119,7 +119,7 @@ struct PlanScreen: View {
             Row("Voice", VoiceScreen.name(film)) { studio.go(.narrator(film.id)) }
             Row("Music", MusicScreen.name(film)) { studio.go(.music(film.id)) }
             Row("Shape", film.shape.name) { sheet = .shape }
-            if studio.painter != nil { Row("Made pictures", film.style ?? "Like a photo") { sheet = .pictures } }
+            if studio.painter != nil { Row("Made pictures", film.style ?? "Like a photo") { sheet = .pictures }.accessibilityIdentifier("made-pictures") }
             if let l = film.limit, studio.painter != nil { Row("Spend at most", Say.money(l), act: nil) }
             if !quote.isFree { VStack(alignment: .leading, spacing: 6) { ForEach(Good.allCases.filter { quote.sum($0) > 0 }, id: \.self) { g in HStack { Text(g.name + (quote.lines.filter { $0.good == g }.count > 1 && g != .voice ? "s" : "")); Spacer(); Text(Say.money(quote.sum(g))).monospacedDigit() } } }.font(.small).foregroundStyle(Color.quiet).padding(.top, 16) }
         }
@@ -203,7 +203,7 @@ struct SendSheet: View {
                 }.padding(.top, 2)
                 Button("Send and make it for \(Say.money(quote.total))") {
                     for s in quote.services { studio.prefs.words[s.rawValue] = studio.prefs.words[s.rawValue] ?? Date(); if photos, s != .elevenLabs { studio.prefs.photos[s.rawValue] = studio.prefs.photos[s.rawValue] ?? Date() } }
-                    studio.making(film.id).forget(); dismiss(); go()
+                    let m = studio.making(film.id); m.forget(); m.allowed = quote.total; dismiss(); go()
                 }.buttonStyle(Lamp(wide: true)).padding(.top, 22).accessibilityIdentifier("send")
                 Button("Not now") { dismiss() }.buttonStyle(Words(color: .quiet)).frame(maxWidth: .infinity)
             }

@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct IdeaTests {
     @Test(arguments: [
-        ("Create a three-minute emotional short film about an Indian man living in America who misses his childhood friends. Include nostalgic college memories. Keep the production budget under $15.", 180.0, "an Indian man living in America who misses his childhood friends", "Indian Man", 15.0),
+        ("Create a three-minute emotional short film about an Indian man living in America who misses his childhood friends. Include nostalgic college memories. Keep the production budget under $15.", 180.0, "an Indian man living in America who misses his childhood friends", "Childhood Friends", 15.0),
         ("A film about my grandfather’s radio repair shop. He tells the story himself, in his own voice", -1, "my grandfather’s radio repair shop", "Grandfather’s Radio Repair Shop", -1),
         ("make a 30 second vertical video about our trip to Yosemite", 30, "our trip to Yosemite", "Trip to Yosemite", -1),
         ("My sister's wedding day", -1, "My sister's wedding day", "Sister's Wedding Day", -1),

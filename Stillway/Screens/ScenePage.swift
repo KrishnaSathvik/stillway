@@ -15,7 +15,7 @@ struct SceneScreen: View {
     @State private var length: Double?
     @State private var trouble = false
     @FocusState private var typing: Bool
-    enum Ask: Identifiable { case name, move, frame, trim, text, sound, look, join, people, earlier, make, send(Quote); var id: String { "\(self)".prefix(6).description } }
+    enum Ask: Identifiable { case name, move, frame, trim, text, sound, look, join, people, earlier, make, send(Film); var id: String { "\(self)".prefix(6).description } }
 
     var s: Scene { film[start] ?? film.scenes[0] }
     var i: Int { film.index(s.id) ?? 0 }
@@ -61,7 +61,7 @@ struct SceneScreen: View {
             case .people: WhoSheet(film: film, scene: s)
             case .earlier: EarlierSheet(film: film, scene: s)
             case .make: MakeSheet(film: film, scene: s) { sheet = .send($0) }
-            case .send(let q): SendSheet(film: film, quote: q) { Task { await studio.making(film.id).touchUp(); if case .failed(let why) = studio.making(film.id).state { studio.note = .init(text: why) } } }
+            case .send(let f): SendSheet(film: f, quote: studio.quote(f)) { let id = s.id, w = f[s.id]?.wanted; studio.change(film.id, "Have \(s.name) made") { $0[id]?.wanted = w }; Task { await studio.making(film.id).touchUp(); if case .failed(let why) = studio.making(film.id).state { studio.note = .init(text: why) } } }
             }
         }
         .onAppear { words = s.words }.onDisappear { saveWords() }
@@ -390,11 +390,13 @@ struct EarlierSheet: View {
 struct MakeSheet: View {
     @Environment(Studio.self) private var studio
     @Environment(\.dismiss) private var dismiss
-    let film: Film; let scene: Scene; let next: (Quote) -> Void
+    let film: Film; let scene: Scene; let next: (Film) -> Void
     @State private var w = Wanted()
     @State private var ask = ""
     var wanted: Wanted { var x = w; x.ask = ask.trimmed == scene.see.trimmed ? "" : ask.trimmed; x.from = studio.painter ?? .fal; return x }
-    var quote: Quote { var f = film; for i in f.scenes.indices { f.scenes[i].wanted = nil }; f[scene.id]?.wanted = wanted; f.narrator.kind = .silent; return studio.quote(f) }
+    /// Only this scene: nothing else that may be waiting is bought along with it.
+    var asked: Film { var f = film; for i in f.scenes.indices { f.scenes[i].wanted = nil }; f[scene.id]?.wanted = wanted; f.narrator.kind = .silent; return f }
+    var quote: Quote { studio.quote(asked) }
     var body: some View {
         Sheet(scene.picture == nil ? "What should it show?" : "New, or moving?") {
             if scene.picture != nil {
@@ -404,7 +406,7 @@ struct MakeSheet: View {
             WriteBox(text: $ask, hint: w.picture ? "An old radio on a wooden table, morning light" : "He looks up and smiles", lines: 2...6, font: .body2).accessibilityIdentifier("make-ask")
             if w.picture, studio.keys[.fal] != nil { Switch("Let it move too", "A few seconds of real movement", on: $w.moving).padding(.top, 8) }
             if !studio.likeness(scene).isEmpty { Aside("It will look like \(Say.list(studio.people.filter { scene.people.contains($0.id) }.map(\.name) + studio.places.filter { $0.id == scene.place }.map(\.name))), from the photos you added.").padding(.top, 10) }
-            Button("Make it for \(Say.money(quote.total))") { let x = wanted, id = scene.id, q = quote; studio.change(film.id, "Have \(scene.name) made") { $0[id]?.wanted = x }; dismiss(); Task { try? await Task.sleep(for: .seconds(0.45)); next(q) } }.buttonStyle(Lamp(wide: true)).padding(.top, 20).disabled(quote.isFree || (w.picture && ask.trimmed.isEmpty)).accessibilityIdentifier("make-one")
+            Button("Make it for \(Say.money(quote.total))") { let f = asked; dismiss(); Task { try? await Task.sleep(for: .seconds(0.45)); next(f) } }.buttonStyle(Lamp(wide: true)).padding(.top, 20).disabled(quote.isFree || (w.picture && ask.trimmed.isEmpty)).accessibilityIdentifier("make-one")
             Aside("Prices from \(studio.painter?.name ?? "the service"), \(studio.book.checked).").frame(maxWidth: .infinity).padding(.top, 10)
         }.onAppear { w = Wanted(picture: scene.picture?.kind != .photo || studio.keys[.fal] == nil, moving: scene.picture?.kind == .photo && studio.keys[.fal] != nil); ask = scene.wanted?.ask ?? (scene.picture == nil ? scene.see : "") }
     }

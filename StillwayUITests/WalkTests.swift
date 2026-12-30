@@ -15,7 +15,7 @@ final class WalkTests: XCTestCase {
     func test1_fromASentenceToASavedFilm() {
         open("-swOpen", "welcome")
         tap("start"); write("idea", "A film about my grandfather’s radio shop"); tap("plan")
-        it("plan-headline"); tap("make")
+        it("plan-headline"); tap("words-only")
         it("strip", 60); says("of")
         tap("save"); tap("save-photos")
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard"); let ok = ask.buttons.matching(NSPredicate(format: "label IN {'Allow', 'OK', 'Add Photos Only', 'Allow Add Photos Only'}")).firstMatch; if ok.waitForExistence(timeout: 6) { ok.tap() }
@@ -41,7 +41,7 @@ final class WalkTests: XCTestCase {
     }
     func test6_changeOneScene() {
         open("-swOpen", "scene:9"); tap("scene-name"); let f = it("name-field"); f.tap(); f.typeText(" now"); tap("name-done"); says("now")
-        tap("movement"); tap("move-still"); tap("close"); tap("screen-text"); write("screen-words", "2014"); tap("screen-text-done")
+        tap("movement"); tap("move-still"); tap("close"); tap("screen-words"); write("screen-text", "2014"); tap("screen-text-done")
     }
     func test7_musicCaptionsTitles() {
         open("-swOpen", "music"); tap("tune-kitchen"); tap("back"); it("strip", 20)
@@ -74,7 +74,7 @@ final class ServiceWalkTests: XCTestCase {
     }
     /// Nothing is sent before the price was shown and accepted.
     @MainActor func testPicturesAreMadeOnlyAfterYes() async throws {
-        open("-swOpen", "plan:new", "-swDemo", "keys"); it("have-made").tap(); it("make-missing").tap(); it("make").tap(); let send = it("send")
+        open("-swOpen", "plan:new", "-swDemo", "keys"); it("made-pictures").tap(); it("make-missing").tap(); it("make").tap(); let send = it("send")
         var l = try await log(); XCTAssertFalse(l.contains { ($0["path"] as? String ?? "").hasPrefix("/fal/") }, "something was sent before the yes")
         says("fal.ai gets"); send.tap(); _ = it("strip", 90)
         l = try await log(); XCTAssertTrue(l.contains { ($0["path"] as? String ?? "") == "/fal/google/nano-banana-2.1" })
