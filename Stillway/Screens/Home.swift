@@ -61,7 +61,7 @@ struct Home: View {
                     .frame(width: 2 * slope * tops[0], height: n == 0 ? tall : tops[1] - tops[0] + 14).clipShape(RoundedRectangle(cornerRadius: 6)).opacity(lit).offset(x: w * at * (1 - tops[0] / last), y: tops[0]).allowsHitTesting(false).accessibilityHidden(true)
                 if n == 0 { Text("It shows up here.").font(.small).foregroundStyle(Color.quiet).offset(y: last + tall + 12) }
             }
-        }.frame(height: (n == 2 ? 122 : n == 1 ? 104 : 64) + Self.tall + (n == 0 ? 44 : 64))
+        }.frame(height: (n == 2 ? 122 : n == 1 ? 104 : 64) + Self.tall + (big ? 112 : n == 0 ? 44 : 64))
     }
     /// As tall as this phone allows with everything else still in view.
     static var tall: CGFloat { max(112, min(250, UIScreen.main.bounds.height - 632)) }
@@ -142,7 +142,7 @@ struct Caption: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(film.title).font(.strong).tracking(-0.2).foregroundStyle(Color.ink).lineLimit(1)
             HStack(spacing: 7) { Dot(film.stage == .made ? .done : .change, 6); Text(Self.state(film)).font(.small).foregroundStyle(Color.quiet) }
-        }.padding(.trailing, 90)
+        }
     }
 }
 
