@@ -106,7 +106,7 @@ public enum ServiceTrouble: Error, Equatable, Sendable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .offline: "You’re offline. Nothing was made and nothing was charged."
-        case .key(let s): "\(s.name) didn’t accept your key. Check it in Settings."
+        case .key(let s): "\(s.name) doesn’t accept your code any more. Put in a new one in Settings, under AI pictures and voices."
         case .money(let s): "Your \(s.name) account has no money left. Add some on their site, then try again."
         case .busy(let s): "\(s.name) is very busy. Try again in a minute."
         case .refused(let s): "\(s.name) won’t make this one. Describe it differently, or use your own photo."

@@ -292,7 +292,7 @@ public struct Asker: Sendable {
             let j: Join = has(t, ["no", "none", "remove", "straight", "hard", "cuts", "without"]) ? .cut : has(t, ["black", "dark"]) ? .dark : has(t, ["white", "light"]) ? .light : has(t, ["slide", "swipe"]) ? .slide : .blend
             var g = film
             if let scope { for i in scope.ids { g[i]?.join = j } } else { g.join = j; for i in g.scenes.indices { g.scenes[i].join = nil } }
-            let title = switch j { case .cut: "Cut straight from scene to scene"; case .blend: "Melt one scene into the next"; case .dark: "Go through black between scenes"; case .light: "Go through white between scenes"; case .slide: "Slide from scene to scene" }
+            let title = switch j { case .cut: "Switch from scene to scene at once"; case .blend: "Melt one scene into the next"; case .dark: "Go through black between scenes"; case .light: "Go through white between scenes"; case .slide: "Slide from scene to scene" }
             return .did(g, title: title, button: change(ids.count), Set(ids))
         }
 

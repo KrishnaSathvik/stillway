@@ -219,11 +219,7 @@ struct FilmScreen: View {
     var ask: some View {
         VStack(alignment: .leading, spacing: 0) {
             if text.isEmpty, film.stage == .made {
-                let l = ideas
-                ViewThatFits(in: .horizontal) {
-                    ForEach([3, 2], id: \.self) { n in if !typing { HStack(spacing: 8) { ForEach(l.prefix(n), id: \.self) { tag($0) } }.padding(.horizontal, 20) } }
-                    ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(l, id: \.self) { tag($0) } }.padding(.leading, 20).padding(.trailing, 44) }.scrollIndicators(.hidden).goesOn()
-                }.padding(.bottom, 10)
+                Group { if typing { tags(nil) } else { ViewThatFits(in: .horizontal) { tags(3); tags(2); tags(nil) } } }.padding(.bottom, 10)
             }
             VStack(alignment: .trailing, spacing: 0) {
                 if hasLamp { Button { act() } label: { if busy || thinking { HStack(spacing: 9) { ProgressView().tint(.paper); Text(thinking ? "Thinking" : "Changing") } } else { Text(lampWords) } }.buttonStyle(Lamp()).disabled(busy || thinking).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lamp = $0 }.padding([.top, .horizontal], 8).transition(.scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity)).accessibilityIdentifier("change") }
@@ -232,6 +228,11 @@ struct FilmScreen: View {
             }.frame(maxWidth: .infinity, alignment: .leading).overlay(RoundedRectangle(cornerRadius: 34, style: .circular).strokeBorder(typing ? Color.quiet : Color.line, lineWidth: 1).allowsHitTesting(false)).padding(.horizontal, 20)
             if let line { Text(line).font(.small).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 24).padding(.top, 9).accessibilityIdentifier("answer-line") }
         }.padding(.top, 8).padding(.bottom, 10).animation(still ? nil : .smooth(duration: 0.25), value: hasLamp)
+    }
+    /// A few that fit next to each other, or all of them in a line that goes on to the side.
+    @ViewBuilder func tags(_ n: Int?) -> some View {
+        if let n { HStack(spacing: 8) { ForEach(ideas.prefix(n), id: \.self) { tag($0) } }.fixedSize().padding(.horizontal, 20) }
+        else { ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(ideas, id: \.self) { tag($0) } }.padding(.leading, 20).padding(.trailing, 44) }.scrollIndicators(.hidden).goesOn() }
     }
     func tag(_ t: String) -> some View { Button(t) { text = t }.buttonStyle(Tag()).accessibilityIdentifier("try-\(t)") }
     /// Examples that do something to this very film.

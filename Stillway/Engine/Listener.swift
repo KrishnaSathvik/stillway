@@ -5,7 +5,7 @@ import StillwayKit
 /// Writes down what is said in a recording, on the phone.
 enum Listener {
     enum Trouble: LocalizedError { case none, off
-        var errorDescription: String? { switch self { case .none: "This iPhone couldn’t write down the words. You can type them yourself."; case .off: "Stillway may not listen to speech yet. You can allow it in Settings." } }
+        var errorDescription: String? { switch self { case .none: "This iPhone couldn’t write down the words. You can type them yourself."; case .off: "Stillway can’t write down speech yet. Allow it in the iPhone’s Settings." } }
     }
 
     static func words(in url: URL) async throws -> [TimedWord] {

@@ -8,21 +8,24 @@ The black button is a projector. Light runs from it to exactly what pressing it 
 Orange marks what will change, blue is where you are, green means finished. Nothing else has a color; the photos do the rest.
 
 ## The journey
-1. **First open.** One screen: what Stillway does, a finished example to watch, one button. No sign-up, no permission questions.
-2. **Home.** One box: "What's your next film?" A sentence is enough. Script, Photos, Voice and Clips are other ways in. Length and shape sit under the box.
-3. **The plan.** Every scene with a name, its words and its length. Free, and nothing is made yet. The button always names the next step: *Add photos*, then *Make the film*.
+1. **First open.** One screen: "Turn your photos into a short film", three short steps, a finished example to watch, one button. No sign-up, no permission questions.
+2. **Home.** Two clear ways to begin: *Choose photos* (black, its light falls on your films) and *Type an idea*. A text, your voice or videos are under *More ways to start*. Your films are right below.
+3. **Three steps: story, photos, film.** The line at the top shows which one is now and which are finished. Someone who began with photos has that step behind them. The black button always does the next thing: *Tell the story*, *Add 8 photos*, *Make the film*.
+   - Each step can be skipped, and the page then says what that means. A film without words says "Nobody speaks in this film" before it is made. The first words in a film without a voice bring one along.
+   - On an iPhone with Apple's writer the story is already written. It is read, and changed, before going on.
+   - Voice, music, length and shape have good defaults and sit under *More choices*.
 4. **Making.** The light moves from scene to scene. Each one turns green. It can be stopped, and a scene that fails says why and offers a way on.
-5. **The film.** It plays. Under it all scenes at once, and one box: "Ask for a change." The scenes that would change light up before anything happens. Undo is always there.
+5. **The film.** It plays. Under it all scenes at once, six tools with their pictures, three examples to tap that really change this film, and one box to say anything else. The scenes that would change light up before anything happens. Undo is always there.
 6. **Save.** To Photos, to Files or straight to someone. Wide, tall, square, or a shorter cut.
 
 ## Screens
-Start: first open, home, length and shape, ideas, script, photos, voice, clips.
-Plan: plan, story, answer in your own words, order of scenes, one scene, movement, framing, trim, words on screen.
+Start: first open, home, an idea, photos, more ways (a text, your voice, videos).
+Plan: three steps, a question at a time, reading a written story, no photos, more choices, order of scenes, one scene.
 Making: progress, stopped, something went wrong.
 Film: film page, a change before it happens, before and after, earlier versions, voice, record, say it right, words, music, captions, colors, titles, joins, check.
 Finish: save, saving, saved, shorter cut, cover and description.
-Library: all films, a series, next episode, people, one person, places, one place, search, trash.
-Settings: settings, spending limits, what was spent, services, one service, permission to send, privacy, delete everything, copy your voice, about and credits.
+Library: your films, search, a series, next episode, trash. No bar at the bottom: there is one place, Home.
+Settings: settings, people and places, AI pictures and voices, one company, spending limits, what was spent, permission to send, privacy, delete everything, copy your voice, about and credits.
 
 ## What runs on the phone
 | Part | How |
@@ -39,7 +42,7 @@ Needs iOS 26, because Apple's language model and the new speech recognition star
 
 ## What needs a paid service
 Pictures, moving pictures and voices made by AI. A person connects their own service in Settings: fal.ai, OpenAI or ElevenLabs.
-The key stays in the iPhone's Keychain. The price shows before anything is made, limits stop it, and Stillway asks once per service before a photo or any words leave the phone (App Review rule 5.1.2).
+The key (the app calls it "the code") stays in the iPhone's Keychain. The price shows before anything is made, limits stop it, and Stillway asks once per service before a photo or any words leave the phone (App Review rule 5.1.2).
 Until a service is connected, scenes simply ask for a photo or a clip.
 
 ## Left out, and why

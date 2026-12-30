@@ -15,12 +15,12 @@ Open `Stillway.xcodeproj` in Xcode 26, pick a team under Signing, press Run.
 | `Stillway/Engine` | Makes the film: pictures, movement, captions, voice, music, saving |
 | `Stillway/Screens`, `Design`, `App` | What you see |
 | `StillwayTests` | Makes real films and looks inside the files |
-| `StillwayUITests` | Walks through the app as a new person would |
+| `StillwayUITests` | Walks through the app as a new person would. `JourneyTests` keeps a picture of every screen on the way, on a normal and a small iPhone |
 | `scripts` | Screenshots, tests, the stand-in for paid services, and how the music, letters and example were made |
 | `PLAN.md`, `docs/LEFT-OUT.md` | What was decided, and what isn't on the phone |
 
 ## Tests
-A commit message with `[tests]`, `[pictures]`, `[build]` or `[release]` starts that on GitHub's Macs. The paid services are only ever tested against `scripts/standin.py`; no real service is asked.
+A commit message with `[tests]`, `[ways]`, `[pictures]`, `[build]` or `[release]` starts that on GitHub's Macs. The paid services are only ever tested against `scripts/standin.py`; no real service is asked.
 
 ## What was checked, December 30, 2026
 - The thinking part: 53 tests. Making films: 10 tests that open the saved file and look at its length, size, every scene, captions, movement, clips, music and voice. Walking through the app: 9 walks, one from a single sentence to a film in Photos. Paid services: 2 walks against the stand-in. All on an iPhone 17 simulator with iOS 26. It also builds for a real iPhone, unsigned, 25 MB.
