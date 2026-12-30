@@ -42,22 +42,24 @@ round)
   fi
   { echo "It builds."; grep -E "(Stillway|Packages)/.*warning:" build.log | sed "s#$PWD/##g" | sort -u | cut -c1-240 | head -25; } | note "Round $2 ${new:0:7} BUILT"
   mine() { [[ "$message" == *"[$1 here"* ]] && [ "${LANE:-main}" = main ] || { [[ "$message" == *"[$1"* && "$message" != *"[$1 here"* ]] && [ "${LANE:-main}" = tests ]; }; }
-  if mine tests; then
+  # [split]: two Macs share the work. One walks the journeys, the other does everything else.
+  half() { [[ "$message" != *"[split]"* ]] || { [ "$1" = ways ] && [ "$ON" != macos-26 ]; } || { [ "$1" = rest ] && [ "$ON" = macos-26 ]; }; }
+  if mine tests && half rest; then
     rm -rf shots; for part in films walks services; do scripts/tests.sh $part > tests-$part.txt 2>&1; tail -60 tests-$part.txt | cut -c1-420 | note "Round $2 TESTS $part"; cat tests-$part.txt; done; hand shots | note "Round $2 FILES"
   fi
   # [ways light small]: the journeys, on those phones and looks.
-  w=$(sed -nE 's/.*\[ways( here)? ?([^]]*)\].*/\2/p' <<< "$message" | head -1); if mine ways; then
+  w=$(sed -nE 's/.*\[ways( here)? ?([^]]*)\].*/\2/p' <<< "$message" | head -1); if mine ways && half ways; then
     for l in ${w:-light small dark small-dark}; do
       # A newer version is waiting: no point in finishing with this one. [whole] means finish anyway.
       if [ -n "${began:-}" ] && [[ "$message" != *"[whole]"* ]]; then git fetch -q origin "$BRANCH"; n=$(git log -12 --format='%H %s' FETCH_HEAD | grep -E '\[ways|\[build\]|\[tests' | head -1 | cut -d' ' -f1); [ "$n" != "$new" ] && break; fi; began=1
       rm -rf shots; scripts/tests.sh ways $l > tests-ways.txt 2>&1; tail -110 tests-ways.txt | cut -c1-300 | note "Round $2 WAYS $l"; done
   fi
-  if [[ "$message" == *"[pictures]"* && "${LANE:-main}" = main ]]; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; small shots; hand shots | note "Round $2 FILES"; fi
+  if [[ "$message" == *"[pictures]"* && "${LANE:-main}" = main ]] && half rest; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; small shots; hand shots | note "Round $2 FILES"; fi
   if [[ "$message" == *"[film]"* ]]; then
     # The example film itself, smooth, to look at.
     rm -rf shots; MESSAGE= scripts/tests.sh smooth > tests-smooth.txt 2>&1; tail -20 tests-smooth.txt | cut -c1-420 | note "Round $2 FILM"; rm -f shots/*.txt; hand shots | note "Round $2 FILES"
   fi
-  if [[ "$message" == *"[release]"* && "${LANE:-main}" = main ]]; then
+  if [[ "$message" == *"[release]"* && "${LANE:-main}" = main ]] && half rest; then
     # The version people would get: for a real iPhone, without the test states, not signed.
     xcodebuild build -project Stillway.xcodeproj -scheme Stillway -configuration Release -destination "generic/platform=iOS" -derivedDataPath release CODE_SIGNING_ALLOWED=NO > release.log 2>&1 && r="It builds for a real iPhone." || r="FAILED"
     app=$(find release -name Stillway.app -type d | head -1); { echo "$r"; du -sh "$app"; ls "$app" | head -60; echo "test words inside: $(strings "$app/Stillway" | grep -c "swDemo\|swOpen\|swStandIn")"; grep "error:" release.log | head -20; } | note "Round $2 RELEASE"
