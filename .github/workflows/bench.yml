@@ -5,17 +5,19 @@ on:
   push:
     branches: ["claude/**"]
 concurrency:
-  group: bench-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[bench]') && 'on' || github.sha }}
+  group: bench2-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[bench]') && 'on' || github.sha }}
   cancel-in-progress: false
 permissions:
-  contents: read
+  # Results are handed over while the Mac goes on working: words as a check, pictures as a loose file in the repository's store.
+  contents: write
+  checks: write
   actions: read
 jobs:
   mac:
     if: contains(github.event.head_commit.message, '[bench]')
-    strategy: { fail-fast: false, matrix: { on: [macos-26, macos-15] } }
+    strategy: { fail-fast: false, matrix: { on: [macos-26, macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 170
+    timeout-minutes: 300
     env: { BRANCH: "${{ github.ref_name }}", ON: "${{ matrix.on }}", GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
@@ -32,5 +34,13 @@ jobs:
       - { name: Round 8, run: scripts/bench.sh round 8 }
       - { name: Round 9, run: scripts/bench.sh round 9 }
       - { name: Round 10, run: scripts/bench.sh round 10 }
-      - name: Pictures as text, for reading them from the log
-        run: scripts/bench.sh hand-over
+      - { name: Round 11, run: scripts/bench.sh round 11 }
+      - { name: Round 12, run: scripts/bench.sh round 12 }
+      - { name: Round 13, run: scripts/bench.sh round 13 }
+      - { name: Round 14, run: scripts/bench.sh round 14 }
+      - { name: Round 15, run: scripts/bench.sh round 15 }
+      - { name: Round 16, run: scripts/bench.sh round 16 }
+      - { name: Round 17, run: scripts/bench.sh round 17 }
+      - { name: Round 18, run: scripts/bench.sh round 18 }
+      - { name: Round 19, run: scripts/bench.sh round 19 }
+      - { name: Round 20, run: scripts/bench.sh round 20 }

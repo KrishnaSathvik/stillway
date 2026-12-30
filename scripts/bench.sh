@@ -1,18 +1,19 @@
 #!/bin/bash
-# See .github/workflows/bench.yml. A round waits for a commit it hasn't built, builds it, and writes what's wrong
-# as notes on the run, because those can be read while the job is still going.
-note() { python3 -c "
-import sys
-t=sys.stdin.read(); n=int(sys.argv[2])
-for k in range(0,min(len(t),n*9*3400),3400):
-    print('::error title='+sys.argv[1]+' '+str(k//3400+1)+'::'+t[k:k+3400].replace('%','%25').replace('\r','').replace('\n','%0A'))" "$1" 1; }
+# See .github/workflows/bench.yml. A round waits for a commit it hasn't built, builds it, and writes what's
+# wrong as a check on that commit, which can be read while the job is still going.
+R="repos/$GITHUB_REPOSITORY"
+note() { # name, text from the pipe: shows up as a check on the commit
+  python3 -c "import sys,json;print(json.dumps({'name':sys.argv[1],'head_sha':sys.argv[2],'status':'completed','conclusion':'neutral','output':{'title':sys.argv[1],'summary':'From the Mac','text':sys.stdin.read()[:60000] or '-'}}))" "$1" "$(git rev-parse HEAD)" | gh api "$R/check-runs" --input - --jq .id || echo "note failed"; }
+hand() { # a folder: goes into the repository's store, no branch points at it
+  tar -cf - -C "$1" . | base64 | python3 -c "import sys,json;print(json.dumps({'encoding':'base64','content':sys.stdin.read().replace(chr(10),'')}))" > hand.json; gh api "$R/git/blobs" --input hand.json --jq .sha; rm -f hand.json; }
+small() { (cd "$1" && for f in $(ls *.png 2>/dev/null); do sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" > /dev/null; rm "$f"; done); }
 case $1 in
 start)
   sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
   runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.platform=="iOS" and .isAvailable and (.version|startswith("26")))]|last.identifier')
   sim=$(xcrun simctl create Stillway com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime"); echo "SIM=$sim" >> "$GITHUB_ENV"; xcrun simctl boot "$sim"; echo none > .git/built
   # The work is asked for on two kinds of Mac. The one that begins first does it, the other goes home.
-  first=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[]|select(.status=="in_progress")]|sort_by(.started_at)|first|.name'); [[ -z "$first" || "$first" == *"$ON"* ]] || { echo "$first is on it."; touch .git/over; };;
+  first=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[]|select(.status=="in_progress")]|sort_by(.started_at)|first|.name'); [[ -z "$first" || "$first" == *"($ON)"* ]] || { echo "$first is on it."; touch .git/over; };;
 round)
   [ -f .git/over ] && exit 0
   for i in $(seq 100); do
@@ -29,11 +30,8 @@ round)
     grep -E "error:|^ld: |^Undefined|referenced from" -A1 build.log | grep -vE '^--$' | sed "s#$PWD/##g" | cut -c1-330 | awk '!seen[$0]++' | head -150 | note "Round $2 ${new:0:7} FAILED"; grep -E "error:" build.log | sed "s#$PWD/##g" | awk '!seen[$0]++' | head -300; exit 0
   fi
   { echo "It builds."; grep -E "(Stillway|Packages)/.*warning:" build.log | sed "s#$PWD/##g" | sort -u | cut -c1-240 | head -25; } | note "Round $2 ${new:0:7} BUILT"
-  if [[ "$message" == *"[tests]"* ]]; then scripts/tests.sh > tests-out.txt 2>&1; tail -60 tests-out.txt | cut -c1-420 | note "Round $2 TESTS"; cat tests-out.txt; mkdir -p all; cp shots/*.mp4 shots/tests.txt all/ 2>/dev/null; fi
-  if [[ "$message" == *"[pictures]"* ]]; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; mkdir -p all; cp shots/* all/ 2>/dev/null; touch .git/over; fi
+  if [[ "$message" == *"[tests]"* ]]; then scripts/tests.sh > tests-out.txt 2>&1; tail -60 tests-out.txt | cut -c1-420 | note "Round $2 TESTS"; cat tests-out.txt; hand shots | note "Round $2 FILES"; fi
+  if [[ "$message" == *"[pictures]"* ]]; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; small shots; hand shots | note "Round $2 FILES"; fi
   exit 0;;
-hand-over)
-  mkdir -p all; cd all; for f in $(ls *.png 2>/dev/null); do sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" > /dev/null; done
-  tar -cf - $(ls *.jpg *.txt *.mp4 2>/dev/null) | base64 -b 3000 | sed 's/^/SHOT:/';;
 esac
 exit 0
