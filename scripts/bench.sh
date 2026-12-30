@@ -18,7 +18,7 @@ round)
   [ -f .git/over ] && exit 0
   for i in $(seq 100); do
     git fetch -q origin "$BRANCH" 2>/dev/null; 
-    if [ "${LANE:-main}" = tests ]; then mine='\[tests\]|\[stop all\]'; else mine='\[bench\]|\[build\]|\[pictures\]|\[tests here\]|\[stop\]|\[stop all\]'; fi
+    if [ "${LANE:-main}" = tests ]; then mine='\[tests\]|\[stop all\]'; else mine='\[bench\]|\[build\]|\[pictures\]|\[release\]|\[tests here\]|\[stop\]|\[stop all\]'; fi
     # The newest commit that's meant for this Mac and that it hasn't done.
     new=$(git log -12 --format='%H %s' FETCH_HEAD | grep -E "$mine" | head -1 | cut -d' ' -f1); [ -n "$new" ] && message=$(git log -1 --format=%B $new) && ! grep -q "$new" .git/built && break
     [ $i = 100 ] && { echo "Nobody needs this Mac any more."; touch .git/over; exit 0; }
@@ -36,6 +36,11 @@ round)
     rm -rf shots; for part in films walks services; do scripts/tests.sh $part > tests-$part.txt 2>&1; tail -60 tests-$part.txt | cut -c1-420 | note "Round $2 TESTS $part"; cat tests-$part.txt; done; hand shots | note "Round $2 FILES"
   fi
   if [[ "$message" == *"[pictures]"* ]]; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; small shots; hand shots | note "Round $2 FILES"; fi
+  if [[ "$message" == *"[release]"* ]]; then
+    # The version people would get: for a real iPhone, without the test states, not signed.
+    xcodebuild build -project Stillway.xcodeproj -scheme Stillway -configuration Release -destination "generic/platform=iOS" -derivedDataPath release CODE_SIGNING_ALLOWED=NO > release.log 2>&1 && r="It builds for a real iPhone." || r="FAILED"
+    app=$(find release -name Stillway.app -type d | head -1); { echo "$r"; du -sh "$app"; ls "$app" | head -60; echo "test words inside: $(strings "$app/Stillway" | grep -c "swDemo\|swOpen\|swStandIn")"; grep "error:" release.log | head -20; } | note "Round $2 RELEASE"
+  fi
   exit 0;;
 esac
 exit 0
