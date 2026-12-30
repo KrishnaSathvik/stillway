@@ -72,11 +72,11 @@ struct SeriesScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Headline(one: s.name + ".", two: films.isEmpty ? "No films yet." : Say.count(films.count, "film") + " so far.", size: .big).padding(.top, 8)
                     if !s.about.isEmpty { Text(s.about).font(.body2).foregroundStyle(Color.quiet).padding(.top, 10) }
-                    ForEach(films) { f in
+                    VStack(spacing: 0) { ForEach(films) { f in
                         Button { studio.go(f.stage == .made ? .film(f.id) : .plan(f.id)) } label: {
                             HStack(spacing: 16) { Cover(film: f, corner: 5).frame(width: 104, height: 66); VStack(alignment: .leading, spacing: 2) { if let e = f.episode { Text("Part \(e)").font(.tiny).foregroundStyle(Color.quiet) }; Text(f.title).font(.strong).lineLimit(2).multilineTextAlignment(.leading); HStack(spacing: 6) { Dot(f.stage == .made ? .done : .change, 5); Text(f.stage == .made ? Say.length(Timing(f).length) : "Not finished").font(.small).foregroundStyle(Color.quiet) } }; Spacer() }.foregroundStyle(Color.ink).padding(.vertical, 13).hair().contentShape(Rectangle())
                         }.buttonStyle(Bare())
-                    }.padding(.top, 12)
+                    } }.padding(.top, 12)
                     if films.isEmpty { Aside("Put films in this series by holding them in All films, or start the first one here.").padding(.top, 4) }
                 }.sides()
             } trail: {
@@ -169,7 +169,7 @@ struct SearchScreen: View {
                 if text.trimmed.isEmpty { Aside("Stillway looks through your films’ names, the words that are said and what’s in each scene.").padding(.top, 16) }
                 else if hits.isEmpty { Nothing(one: "Nothing with “\(text.trimmed)”.", two: "Try one word instead of several.") }
                 else {
-                    ForEach(hits.prefix(60)) { h in
+                    VStack(spacing: 0) { ForEach(hits.prefix(60)) { h in
                         Button { if let s = h.scene { studio.go(.scene(h.film.id, s.id)) } else { studio.go(h.film.stage == .made ? .film(h.film.id) : .plan(h.film.id)) } } label: {
                             HStack(alignment: .top, spacing: 14) {
                                 Group { if let s = h.scene { SceneCard(scene: s, film: h.film, most: 300, corner: 5, plus: false) } else { Cover(film: h.film, corner: 5) } }.frame(width: 84, height: 56)
@@ -181,7 +181,7 @@ struct SearchScreen: View {
                                 Spacer(minLength: 0)
                             }.padding(.vertical, 13).hair().contentShape(Rectangle())
                         }.buttonStyle(Bare())
-                    }.padding(.top, 8)
+                    } }.padding(.top, 8)
                 }
             }.sides().padding(.bottom, 30)
         }.scrollDismissesKeyboard(.immediately).background(Color.paper).onAppear { if text.isEmpty { text = Demo.searched } }
@@ -210,7 +210,7 @@ struct Cards: View {
             VStack(alignment: .leading, spacing: 0) {
                 Headline(one: kind == .person ? "The people in your films." : "Where it all happens.", two: kind == .person ? "Name them once." : "Name a place once.").padding(.top, 34)
                 if items.isEmpty { Aside(kind == .person ? "Add someone, then say who is in a scene. After that you can write “make the scenes with Amma warmer”." : "Add a place, then say which scenes happen there. After that you can change all of them at once.").padding(.top, 14) }
-                ForEach(items) { p in
+                VStack(spacing: 0) { ForEach(items) { p in
                     Button { studio.go(kind == .person ? .person(p.id) : .place(p.id)) } label: {
                         HStack(spacing: 16) {
                             CardPhoto(name: p.photo, kind: kind, id: p.id).frame(width: kind == .person ? 64 : 96, height: 64)
@@ -218,7 +218,7 @@ struct Cards: View {
                             Spacer(minLength: 0)
                         }.padding(.vertical, 13).hair().contentShape(Rectangle())
                     }.buttonStyle(Bare()).accessibilityIdentifier("card-\(p.name)")
-                }.padding(.top, 14)
+                } }.padding(.top, 14)
                 Button(kind == .person ? "Add a person" : "Add a place") { naming = true }.buttonStyle(Lamp()).padding(.top, 26).accessibilityIdentifier("add-card")
             }.sides().padding(.bottom, 30)
         }.background(Color.paper).id(kind)
