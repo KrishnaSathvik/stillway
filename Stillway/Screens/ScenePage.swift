@@ -306,7 +306,7 @@ struct SoundSheet: View {
     var body: some View {
         Sheet("What do you hear there?", "It plays softly under this scene.") {
             SoundRow("Nothing", "Only the voice and the music", icon: "speaker.slash", on: now.sound == nil) {} use: { put(nil); player?.stop(); heard = nil }
-            ForEach(PlaceSounds.all, id: \.id) { p in SoundRow(p.name, p.id == "train" ? "Passing by" : "Goes on softly", shape: SoundShape.voice(p.id), on: now.sound?.kind == .place(p.id), playing: heard == p.id) { if let u = Files.place(p.id) { hear(u, p.id) } } use: { put(.place(p.id)) } }
+            ForEach(PlaceSounds.all, id: \.id) { p in SoundRow(p.name, "Soft, under the scene", shape: SoundShape.voice(p.id), on: now.sound?.kind == .place(p.id), playing: heard == p.id) { if let u = Files.place(p.id) { hear(u, p.id) } } use: { put(.place(p.id)) } }
             if case .file(_, let n)? = now.sound?.kind { Pick(n, on: true) {} }
             Row("Use a sound of yours") { files = true }
             if let s = now.sound { Section2("How loud"); Ruler(value: Binding(get: { s.volume }, set: { v in let id = scene.id; player?.volume = Float(v); studio.change(film.id, "Change the loudness of the sound") { $0[id]?.sound?.volume = v } }), range: 0.05...1, step: 0.05, ends: ("Soft", "Loud"), name: "Loudness", say: { "\(Int($0 * 100)) percent" }) }
