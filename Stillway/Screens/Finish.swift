@@ -119,7 +119,7 @@ struct CutScreen: View {
     @State var length: Double
     @State private var shape: Shape = .tall
     @State private var grown: CGFloat = 0
-    @State private var width: CGFloat = 393
+    @State private var width: CGFloat = UIScreen.main.bounds.width
     var cut: Film { Shortener.cut(film, to: length, shape: shape) }
     var body: some View {
         let c = cut, kept = Set(c.scenes.map(\.id)), strip = Strip(timing: Timing(film), width: width - 40)

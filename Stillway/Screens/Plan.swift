@@ -12,7 +12,7 @@ struct PlanScreen: View {
     @State private var bringing: (Int, Int)?
     @State private var missed: Int?
     @State private var offset: CGFloat = 0
-    @State private var width: CGFloat = 393
+    @State private var width: CGFloat = UIScreen.main.bounds.width
     @State private var lampWidth: CGFloat = 150
     @State private var lit: CGFloat = 0
     @State private var sheet: Ask?
@@ -369,7 +369,7 @@ struct MakingScreen: View {
     @Environment(\.accessibilityReduceMotion) private var still
     let film: Film
     let making: Making
-    @State private var width: CGFloat = 393
+    @State private var width: CGFloat = UIScreen.main.bounds.width
     var cols: Int { film.scenes.count > 24 ? 5 : film.scenes.count > 12 ? 4 : 3 }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

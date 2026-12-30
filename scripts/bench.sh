@@ -21,7 +21,7 @@ round)
   for d in given shots; do [ -n "$(ls $d 2>/dev/null)" ] && scripts/hand.sh $d "HANDED $d" && rm -rf $d; done
   for i in $(seq 330); do
     git fetch -q origin "$BRANCH" 2>/dev/null; 
-    if [ "${LANE:-main}" = tests ]; then mine='\[tests\]|\[ways|\[stop all\]'; else mine='\[bench\]|\[build\]|\[pictures\]|\[release\]|\[film\]|\[tests here\]|\[ways here|\[stop\]|\[stop all\]'; fi
+    if [ "${LANE:-main}" = tests ]; then mine='\[tests\]|\[ways|\[everything\]|\[stop all\]'; else mine='\[bench\]|\[everything\]|\[build\]|\[pictures\]|\[release\]|\[film\]|\[tests here\]|\[ways here|\[stop\]|\[stop all\]'; fi
     # The newest commit that's meant for this Mac and that it hasn't done.
     new=$(git log -12 --format='%H %s' FETCH_HEAD | grep -E "$mine" | head -1 | cut -d' ' -f1); [ -n "$new" ] && message=$(git log -1 --format=%B $new) && ! grep -q "$new" .git/built && break
     [ $i = 330 ] && { echo "Nobody needs this Mac any more."; touch .git/over; exit 0; }
@@ -63,6 +63,22 @@ round)
     # The version people would get: for a real iPhone, without the test states, not signed.
     xcodebuild build -project Stillway.xcodeproj -scheme Stillway -configuration Release -destination "generic/platform=iOS" -derivedDataPath release CODE_SIGNING_ALLOWED=NO > release.log 2>&1 && r="It builds for a real iPhone." || r="FAILED"
     app=$(find release -name Stillway.app -type d | head -1); { echo "$r"; du -sh "$app"; ls "$app" | head -60; echo "test words inside: $(strings "$app/Stillway" | grep -c "swDemo\|swOpen\|swStandIn")"; grep "error:" release.log | head -20; } | note "Round $2 RELEASE"
+  fi
+  # [everything]: all that's left to check on one version. However many Macs are up, each takes a part nobody has taken yet.
+  if [[ "$message" == *"[everything]"* ]]; then
+    take() { gh api "$R/commits/$new/check-runs?per_page=100" --jq '.check_runs[].name' > taken.txt 2>/dev/null; grep -qx "TAKEN $1" taken.txt && return 1; echo "$ON" | note "TAKEN $1"; }
+    for p in "ways light" pictures films "ways small" walks "ways dark" services "ways small-dark" release; do
+      git fetch -q origin "$BRANCH"; n=$(git log -12 --format='%H %s' FETCH_HEAD | grep -F '[everything]' | head -1 | cut -d' ' -f1); [ "$n" != "$new" ] && break
+      take "$p" || continue
+      xcrun simctl ui "$SIM" appearance light; rm -rf shots
+      case $p in
+      ways*) scripts/tests.sh $p > part.txt 2>&1; tail -110 part.txt | cut -c1-300 | note "WAYS ${p#ways }";;
+      films|walks|services) MESSAGE= scripts/tests.sh $p > part.txt 2>&1; tail -60 part.txt | cut -c1-420 | note "TESTS $p"; hand shots | note "FILES $p";;
+      pictures) MESSAGE="[pictures]" scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > part.txt 2>&1; tail -25 part.txt | cut -c1-900 | note PICTURES; small shots; hand shots | note "FILES pictures";;
+      release) xcodebuild build -project Stillway.xcodeproj -scheme Stillway -configuration Release -destination "generic/platform=iOS" -derivedDataPath release CODE_SIGNING_ALLOWED=NO > release.log 2>&1 && r="It builds for a real iPhone." || r="FAILED"
+        app=$(find release -name Stillway.app -type d | head -1); { echo "$r"; du -sh "$app"; echo "test words inside: $(strings "$app/Stillway" | grep -c "swDemo\|swOpen\|swStandIn")"; grep "error:" release.log | head -20; } | note RELEASE;;
+      esac; rm -rf shots
+    done
   fi
   exit 0;;
 esac
