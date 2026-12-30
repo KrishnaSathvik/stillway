@@ -115,11 +115,13 @@ public struct Asker: Sendable {
 
     // MARK: Which scenes
 
-    /// "the 5 College scenes", "the 3 scenes in the old kitchen"
+    /// "the 5 college scenes", "the 3 scenes in the old kitchen", "the 2 Paris scenes": everyday words go small, real names stay.
     static func place(_ name: String, _ n: Int) -> String {
         if name.contains(" ") { return "the \(n == 1 ? "scene" : "\(n) scenes") in \(name.hasPrefix("The ") ? "the " + name.dropFirst(4) : name)" }
+        let name = everyday.contains(name.lowercased()) ? name.lowercased() : name
         return n == 1 ? "the \(name) scene" : "the \(n) \(name) scenes"
     }
+    static let everyday: Set<String> = ["airport", "apartment", "backyard", "balcony", "bar", "beach", "bedroom", "cafe", "café", "campus", "church", "city", "classroom", "college", "farm", "forest", "garage", "garden", "gym", "hills", "home", "hospital", "hostel", "hotel", "house", "kitchen", "lake", "library", "market", "mosque", "mountain", "mountains", "museum", "office", "outside", "park", "playground", "restaurant", "river", "roof", "rooftop", "school", "shop", "stadium", "station", "store", "street", "studio", "temple", "terrace", "theater", "train", "university", "village", "work", "workshop", "yard"]
     struct Scope: Equatable { var ids: [Scene.ID]; var name: String; var exact = true }
 
     func scope(_ t: String, _ film: Film) -> Scope? {

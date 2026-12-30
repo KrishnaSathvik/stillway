@@ -10,9 +10,9 @@ enum Author {
     static var whyNot: String? {
         switch SystemLanguageModel.default.availability {
         case .available: nil
-        case .unavailable(.appleIntelligenceNotEnabled): "Turn on Apple Intelligence in the iPhone’s Settings and Stillway can write the words for you."
-        case .unavailable(.modelNotReady): "Your iPhone is still getting its writing ready. Try again a little later."
-        default: "This iPhone can’t write stories by itself."
+        case .unavailable(.appleIntelligenceNotEnabled): "Stillway can write your film’s words for you when Apple Intelligence is on. Turn it on in the iPhone’s Settings. Without it you write them yourself, and everything else works."
+        case .unavailable(.modelNotReady): "Stillway will be able to write your film’s words for you once Apple Intelligence is ready on this iPhone. It may still be downloading. Until then you write them yourself, and everything else works."
+        default: "This iPhone can’t write your film’s words for you. You write them yourself, and everything else works."
         }
     }
 

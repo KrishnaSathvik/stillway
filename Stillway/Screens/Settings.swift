@@ -211,7 +211,7 @@ struct AboutScreen: View {
                 Headline(one: "Stillway.", two: "Turns what you remember into a film.", size: .big).padding(.top, 14)
                 Aside("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")").padding(.top, 10)
                 Row("Put the example film back") { studio.putExample(); studio.note = .init(text: "“The One With the Camera” is back, as it was.") }.padding(.top, 20)
-                if let w = Author.whyNot { Section2("Writing"); Aside(w).padding(.top, 6) }
+                if let w = Author.whyNot { Section2("Help with the words"); Aside(w).padding(.top, 6) }
                 Section2("The photos in the example film, from Pexels")
                 ForEach(Array(Self.photos.enumerated()), id: \.offset) { i, p in Row(p.0, "Scene \(i + 1)") { if let u = URL(string: "https://www.pexels.com/photo/\(p.1)/") { open(u) } } }
                 Section2("Also in Stillway")

@@ -85,7 +85,7 @@ import SwiftUI
     /// Three more films, as someone who has used Stillway for a while would have them.
     static func films(_ studio: Studio, from folder: String?) {
         guard let folder else { return }
-        let amma = Person(name: "Amma", about: "She cooks without measuring anything"), kitchen = Place(name: "Amma’s kitchen", about: "Blue walls, one window"), recipes = Series(name: "Amma’s recipes", about: "One dish each time, in her own words")
+        let amma = Person(name: "Amma", about: "She cooks without measuring anything"), kitchen = Place(name: "Amma’s kitchen", about: "Yellow walls, morning light"), recipes = Series(name: "Amma’s recipes", about: "One dish each time, in her own words")
         studio.people.append(amma); studio.places.append(kitchen); studio.series.append(recipes)
         func make(_ idea: String, _ title: String, _ story: String, _ pic: String, shape: Shape, length: Double, made: Bool, days: Double, _ also: (inout Film) -> Void = { _ in }) {
             var f = PlanMaker.film(idea: idea, wish: .init(length: length, shape: shape)); f.title = title; f.story = story; f.stage = made ? .made : .plan

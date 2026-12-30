@@ -121,4 +121,9 @@ import Testing
         let new = f.split(id)!; #expect(f[id]!.words + " " + f[new]!.words == words); #expect(abs(f[id]!.spoken!.length + f[new]!.spoken!.length - 8) < 0.001); #expect(f[id]!.words.hasSuffix("."))
         f.merge(id); #expect(f[id]!.words == words && abs(f[id]!.spoken!.length - 8) < 0.001 && f.scenes.count == 12)
     }
+    /// Everyday words go small in the middle of a sentence. Names of real places stay as they were written.
+    @Test func placesReadNaturally() {
+        for (name, n, says) in [("College", 5, "the 5 college scenes"), ("College", 1, "the college scene"), ("Paris", 2, "the 2 Paris scenes"), ("Kadapa", 1, "the Kadapa scene"), ("MIT", 3, "the 3 MIT scenes"), ("Boston College", 2, "the 2 scenes in Boston College"), ("College Station", 1, "the scene in College Station"), ("The apartment", 4, "the 4 scenes in the apartment"), ("Amma’s kitchen", 2, "the 2 scenes in Amma’s kitchen")] { #expect(Asker.place(name, n) == says) }
+        let f = Example.film(); if case .change(let p) = Asker(people: Example.people, places: Example.places).read("make the college memories warmer", film: f) { #expect(p.sentence == "Makes the 5 college scenes warmer.") } else { Issue.record("no change") }
+    }
 }
