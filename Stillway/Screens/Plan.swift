@@ -255,7 +255,7 @@ struct SendSheet: View {
                 Button("Change the limits") { dismiss(); studio.go(.spending) }.buttonStyle(Lamp(wide: true)).padding(.top, 22)
             }
         } else if !studio.online {
-            Sheet("You’re offline.", "Pictures and voices from a service need the internet.") { Button("OK") { dismiss() }.buttonStyle(Lamp(wide: true)).padding(.top, 8) }
+            Sheet("You’re offline.", "AI pictures and voices need the internet.") { Button("OK") { dismiss() }.buttonStyle(Lamp(wide: true)).padding(.top, 8) }
         } else {
             Sheet("\(Say.money(quote.total)) with \(Say.list(quote.services.map(\.name))).", "Is that OK?") {
                 VStack(alignment: .leading, spacing: 14) {
@@ -265,7 +265,7 @@ struct SendSheet: View {
                             Text(gets(s)).font(.body2).lineSpacing(3)
                         }
                     }
-                    Aside("Stillway sends nothing else, and nothing to anyone else. What \(quote.services.count == 1 ? "this service does" : "these services do") with it is in \(quote.services.count == 1 ? "its" : "their") own privacy policy. You can take this back in Settings, under Privacy.")
+                    Aside("Stillway sends nothing else, and nothing to anyone else. What \(quote.services.count == 1 ? "that company does" : "those companies do") with it is in \(quote.services.count == 1 ? "its" : "their") own privacy policy. You can take this back in Settings, under Privacy.")
                     if case .fine(let left?) = verdict { Aside("Leaves \(Say.money(left)) of your limit.") }
                 }.padding(.top, 2)
                 Button("Send and make it for \(Say.money(quote.total))") {

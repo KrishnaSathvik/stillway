@@ -96,7 +96,7 @@ public struct Wallet: Codable, Equatable, Sendable {
     public func table() -> String {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withFullDate]
         func q(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
-        return (["Date,Film,What,Service,Dollars"] + spends.filter { $0.state == .paid }.map { "\(f.string(from: $0.date)),\(q($0.filmTitle)),\(q($0.what)),\($0.service.name),\(String(format: "%.3f", $0.amount))" }).joined(separator: "\n") + "\n"
+        return (["Date,Film,What,Company,Dollars"] + spends.filter { $0.state == .paid }.map { "\(f.string(from: $0.date)),\(q($0.filmTitle)),\(q($0.what)),\($0.service.name),\(String(format: "%.3f", $0.amount))" }).joined(separator: "\n") + "\n"
     }
 }
 

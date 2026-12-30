@@ -460,7 +460,7 @@ struct MakeSheet: View {
             if w.picture, studio.keys[.fal] != nil { Switch("Let it move too", "A few seconds of real movement", on: $w.moving).padding(.top, 8) }
             if !studio.likeness(scene).isEmpty { Aside("It will look like \(Say.list(studio.people.filter { scene.people.contains($0.id) }.map(\.name) + studio.places.filter { $0.id == scene.place }.map(\.name))), from the photos you added.").padding(.top, 10) }
             Button("Make it for \(Say.money(quote.total))") { let f = asked; dismiss(); Task { try? await Task.sleep(for: .seconds(0.45)); next(f) } }.buttonStyle(Lamp(wide: true)).padding(.top, 20).disabled(quote.isFree || (w.picture && ask.trimmed.isEmpty)).accessibilityIdentifier("make-one")
-            Aside("Prices from \(studio.painter?.name ?? "the service"), \(studio.book.checked).").frame(maxWidth: .infinity).padding(.top, 10)
+            Aside("Prices from \(studio.painter?.name ?? "the company"), \(studio.book.checked).").frame(maxWidth: .infinity).padding(.top, 10)
         }.onAppear { w = Wanted(picture: scene.picture?.kind != .photo || studio.keys[.fal] == nil, moving: scene.picture?.kind == .photo && studio.keys[.fal] != nil); ask = scene.wanted?.ask ?? (scene.picture == nil ? scene.see : "") }
     }
 }
