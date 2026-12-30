@@ -92,11 +92,14 @@ struct IdeaStart: View {
                 Steps(all: [.story, .photos, .film], now: .story)
                 Headline(one: "What’s your film about?", two: "Start with one sentence.", size: .big).padding(.top, 18)
                 WriteBox(text: $text, hint: "My grandfather’s radio shop", lines: 2...6).focused($typing).padding(.top, 16).accessibilityLabel("What’s your film about?").accessibilityIdentifier("idea")
-                Section2("Or take one of these and change it").padding(.top, -8)
-                ForEach(Starters.all) { s in
-                    Button { text = s.line; typing = false; UISelectionFeedbackGenerator().selectionChanged() } label: {
-                        HStack(spacing: 12) { Text(s.line).font(.body2).tracking(-0.2).foregroundStyle(Color.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 8); Dot(.here).opacity(text == s.line ? 1 : 0) }.padding(.vertical, 12).frame(minHeight: 50).hair().contentShape(Rectangle())
-                    }.buttonStyle(Bare()).accessibilityIdentifier("idea-\(s.name)")
+                // Out of the way once they write their own.
+                if text.trimmed.isEmpty || Starters.all.contains(where: { $0.line == text }) {
+                    Section2("Or take one of these and change it").padding(.top, -8)
+                    ForEach(Starters.all) { s in
+                        Button { text = s.line; typing = false; UISelectionFeedbackGenerator().selectionChanged() } label: {
+                            HStack(spacing: 12) { Text(s.line).font(.body2).tracking(-0.2).foregroundStyle(Color.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 8); Dot(.here).opacity(text == s.line ? 1 : 0) }.padding(.vertical, 12).frame(minHeight: 50).hair().contentShape(Rectangle())
+                        }.buttonStyle(Bare()).accessibilityIdentifier("idea-\(s.name)")
+                    }
                 }
             }.sides()
         } foot: {

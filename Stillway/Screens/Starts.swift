@@ -79,6 +79,7 @@ struct PicturesStart: View {
     @State private var bringing: (Int, Int)?
     @State private var none = false
     @State private var files = false
+    @State private var job: Task<Void, Never>?
     var body: some View {
         Page(clips ? "From videos" : "From photos") {
             VStack(alignment: .leading, spacing: 0) {
@@ -100,6 +101,7 @@ struct PicturesStart: View {
             if case .success(let u) = r, !u.isEmpty { make(u.count) { f, step in var out: [PlanMaker.Brought] = []; for (i, x) in u.enumerated() { if let b = await PhotosIn.file(x, into: f, shelf: studio.shelf) { out.append(b) }; step(i + 1) }; return out } }
         }
         .onAppear { if studio.pickAtOnce { studio.pickAtOnce = false; Task { try? await Task.sleep(for: .seconds(0.45)); picking = true } } }
+        .onDisappear { job?.cancel() }
         .alert("None of those could be read.", isPresented: $none) { Button("OK") {} } message: { Text("They may still be in iCloud. Open them in Photos first, then try again.") }
     }
     /// Three empty frames above the lamp: where the pictures will go.
@@ -114,12 +116,15 @@ struct PicturesStart: View {
     }
     func make(_ n: Int, _ get: @escaping (Film.ID, @escaping @MainActor (Int) -> Void) async -> [PlanMaker.Brought]) {
         bringing = (0, n); let id = UUID()
-        Task {
+        job = Task {
             var got = await get(id) { bringing = ($0, n) }
+            // They went back meanwhile: nothing opens by itself, and nothing stays behind.
+            guard !Task.isCancelled else { try? studio.shelf.delete(id); return }
             guard !got.isEmpty else { bringing = nil; none = true; try? studio.shelf.delete(id); return }
             var f = PlanMaker.film(pictures: got, wish: .init(shape: PlanMaker.shape(for: got)), origin: clips ? .clips : .photos)
             f.id = id; got = []
             for i in f.scenes.indices { if let p = f.scenes[i].picture, p.kind == .clip, let l = p.clipLength, let u = Files(shelf: studio.shelf, film: id).url(p.file) { let want = min(l, 6); f.scenes[i].clipStart = await PhotosIn.bestMoment(u, length: l, want: want); f.scenes[i].length = want; f.scenes[i].keepsClipSound = true } }
+            guard !Task.isCancelled else { try? studio.shelf.delete(id); return }
             if clips { f.music?.volume = 0.35 }
             studio.add(f); bringing = nil; studio.path = [.plan(id)]
         }
