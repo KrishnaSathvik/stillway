@@ -17,20 +17,24 @@ start)
 round)
   [ -f .git/over ] && exit 0
   for i in $(seq 100); do
-    git fetch -q origin "$BRANCH" 2>/dev/null; new=$(git rev-parse FETCH_HEAD); message=$(git log -1 --format=%B $new)
-    [ "$new" != "$(cat .git/built)" ] && [[ "$message" == *"[bench]"* || "$message" == *"[build]"* || "$message" == *"[pictures]"* || "$message" == *"[tests]"* || "$message" == *"[stop]"* ]] && break
+    git fetch -q origin "$BRANCH" 2>/dev/null; 
+    if [ "${LANE:-main}" = tests ]; then mine='\[tests\]|\[stop all\]'; else mine='\[bench\]|\[build\]|\[pictures\]|\[tests here\]|\[stop\]|\[stop all\]'; fi
+    # The newest commit that's meant for this Mac and that it hasn't done.
+    new=$(git log -12 --format='%H %s' FETCH_HEAD | grep -E "$mine" | head -1 | cut -d' ' -f1); [ -n "$new" ] && message=$(git log -1 --format=%B $new) && ! grep -q "$new" .git/built && break
     [ $i = 100 ] && { echo "Nobody needs this Mac any more."; touch .git/over; exit 0; }
     sleep 12
   done
   # Another Mac took over, or the work is done.
-  [[ "$message" == *"[stop]"* ]] && { touch .git/over; exit 0; }
-  git checkout -qf $new; echo $new > .git/built; export MESSAGE="$message"; echo "${new:0:7} $message" | head -1
+  [[ "$message" == *"[stop"* ]] && { touch .git/over; exit 0; }
+  git checkout -qf $new; echo $new >> .git/built; export MESSAGE="$message"; echo "${new:0:7} $message" | head -1
   xcodebuild build-for-testing -project Stillway.xcodeproj -scheme Stillway -destination "id=$SIM" -derivedDataPath build -IDEBuildingContinueBuildingAfterErrors=YES ENABLE_DEBUG_DYLIB=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 && ok=1 || ok=0
   if [ $ok = 0 ]; then
     grep -E "error:|^ld: |^Undefined|referenced from" -A1 build.log | grep -vE '^--$' | sed "s#$PWD/##g" | cut -c1-330 | awk '!seen[$0]++' | head -150 | note "Round $2 ${new:0:7} FAILED"; grep -E "error:" build.log | sed "s#$PWD/##g" | awk '!seen[$0]++' | head -300; exit 0
   fi
   { echo "It builds."; grep -E "(Stillway|Packages)/.*warning:" build.log | sed "s#$PWD/##g" | sort -u | cut -c1-240 | head -25; } | note "Round $2 ${new:0:7} BUILT"
-  if [[ "$message" == *"[tests]"* ]]; then scripts/tests.sh > tests-out.txt 2>&1; tail -60 tests-out.txt | cut -c1-420 | note "Round $2 TESTS"; cat tests-out.txt; hand shots | note "Round $2 FILES"; fi
+  if [[ "$message" == *"[tests"* ]]; then
+    rm -rf shots; for part in films walks services; do scripts/tests.sh $part > tests-$part.txt 2>&1; tail -60 tests-$part.txt | cut -c1-420 | note "Round $2 TESTS $part"; cat tests-$part.txt; done; hand shots | note "Round $2 FILES"
+  fi
   if [[ "$message" == *"[pictures]"* ]]; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; small shots; hand shots | note "Round $2 FILES"; fi
   exit 0;;
 esac

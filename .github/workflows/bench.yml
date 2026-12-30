@@ -1,11 +1,12 @@
 name: Bench
 # One Mac that stays for a while: builds, says what's wrong, waits for the next commit and builds again.
 # Started by [bench] in a commit message. While it runs, commits marked [build], [pictures] or [tests] are picked up by it.
+# [bench tests] starts a second Mac that only does the [tests] commits, so pictures and tests don't wait for each other.
 on:
   push:
     branches: ["claude/**"]
 concurrency:
-  group: bench2-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[bench]') && 'on' || github.sha }}
+  group: bench-${{ github.sha }}
   cancel-in-progress: false
 permissions:
   # Results are handed over while the Mac goes on working: words as a check, pictures as a loose file in the repository's store.
@@ -14,11 +15,11 @@ permissions:
   actions: read
 jobs:
   mac:
-    if: contains(github.event.head_commit.message, '[bench]')
+    if: contains(github.event.head_commit.message, '[bench')
     strategy: { fail-fast: false, matrix: { on: [macos-26, macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 300
-    env: { BRANCH: "${{ github.ref_name }}", ON: "${{ matrix.on }}", GH_TOKEN: "${{ github.token }}" }
+    env: { BRANCH: "${{ github.ref_name }}", ON: "${{ matrix.on }}", LANE: "${{ contains(github.event.head_commit.message, '[bench tests]') && 'tests' || 'main' }}", GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 20 }
