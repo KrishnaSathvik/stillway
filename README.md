@@ -21,3 +21,8 @@ Open `Stillway.xcodeproj` in Xcode 26, pick a team under Signing, press Run.
 
 ## Tests
 A commit message with `[tests]`, `[pictures]`, `[build]` or `[release]` starts that on GitHub's Macs. The paid services are only ever tested against `scripts/standin.py`; no real service is asked.
+
+## What was checked, December 30, 2026
+- The thinking part: 52 tests. Making films: 9 tests that open the saved file and look at its length, size, every scene, captions, movement, clips, music and voice. Walking through the app: 9 walks, one from a single sentence to a film in Photos. Paid services: 2 walks against the stand-in. All on an iPhone 17 simulator with iOS 26.
+- Not checked: a real iPhone, so also not a real microphone, Apple's own writer, speed, heat or battery. No real paid service was ever asked. Nobody has listened to the music, the sounds and the example's voice yet; only their loudness was measured.
+- Before it goes to other people: check the license of each photo in the example film (CREDITS.md), and pick a team for signing.
