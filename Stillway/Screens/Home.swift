@@ -45,16 +45,20 @@ struct Home: View {
         .onChange(of: studio.path) { if $1.isEmpty { text = Demo.typed; writing = false } }
     }
 
+    func ways(_ w: [(String, Route)]) -> some View {
+        ForEach(w, id: \.0) { n, r in
+            Button(n) { typing = false; studio.go(r) }.font(.body2).tracking(-0.2).lineLimit(1).fixedSize().foregroundStyle(Color.quiet).frame(minHeight: 44).padding(.trailing, 20).accessibilityLabel("Start from \(n.lowercased())").accessibilityIdentifier("from-\(n)")
+        }
+    }
+    var ideas: some View { Button { typing = false; studio.go(.ideas) } label: { Text("Ideas").font(.body2).tracking(-0.2).lineLimit(1).fixedSize().foregroundStyle(Color.quiet) }.frame(minHeight: 44).accessibilityIdentifier("from-Ideas") }
     var box: some View {
         VStack(alignment: .leading, spacing: 6) {
             TextField("", text: $text, prompt: Text("A film about my grandfather’s radio shop").foregroundStyle(Color.faint), axis: .vertical)
                 .font(.lead).tracking(-0.3).lineLimit(1...6).lineSpacing(3).foregroundStyle(Color.ink).tint(.change).focused($typing).accessibilityLabel("What’s your film about?").accessibilityIdentifier("idea")
-            HStack(spacing: 0) {
-                ForEach([("Script", Route.script), ("Photos", .photos), ("Voice", .voice), ("Clips", .clips)], id: \.0) { n, r in
-                    Button(n) { typing = false; studio.go(r) }.font(.body2).tracking(-0.2).foregroundStyle(Color.quiet).frame(minHeight: 44).padding(.trailing, 20).accessibilityLabel("Start from \(n.lowercased())").accessibilityIdentifier("from-\(n)")
-                }
-                Spacer(minLength: 0)
-                Button { typing = false; studio.go(.ideas) } label: { Text("Ideas").font(.body2).tracking(-0.2).foregroundStyle(Color.quiet) }.frame(minHeight: 44).accessibilityIdentifier("from-Ideas")
+            // One line, or two when the text is set very large.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) { ways([("Script", .script), ("Photos", .photos), ("Voice", .voice), ("Clips", .clips)]); Spacer(minLength: 0); ideas }
+                VStack(alignment: .leading, spacing: 0) { HStack(spacing: 0) { ways([("Script", .script), ("Photos", .photos), ("Voice", .voice)]) }; HStack(spacing: 0) { ways([("Clips", .clips)]); Spacer(minLength: 0); ideas } }
             }.buttonStyle(Bare())
         }.padding(.horizontal, 18).padding(.top, 17).padding(.bottom, 5)
             .background(Color.paper, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(typing ? Color.quiet : Color.line, lineWidth: 1))

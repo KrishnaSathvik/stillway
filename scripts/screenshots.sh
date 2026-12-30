@@ -34,10 +34,11 @@ for look in light dark; do
   give $look
 done
 # The same screens with the large text some people use.
-if [[ -z "$only" ]]; then
+if [[ -z "$only" || "$only" == *large* ]]; then
   xcrun simctl ui "$sim" appearance light; xcrun simctl ui "$sim" content_size accessibility-medium
   while IFS='|' read -r name wait args; do
     name=$(xargs <<< "$name"); [[ "$name" =~ ^(01|03|04|07|08|11|13|25|40|56)- ]] || continue
+    [[ -n "$only" && ! "large-$name" =~ $only ]] && continue
     eval "open $args"; sleep $((wait)); xcrun simctl io "$sim" screenshot "$out/large-$name.png" > /dev/null 2>&1 || true
   done < "$here/scripts/screens.txt"
   xcrun simctl ui "$sim" content_size large; give large

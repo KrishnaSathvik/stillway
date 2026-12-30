@@ -204,6 +204,7 @@ struct WordsScreen: View {
 
 /// Something to hear, and something to choose. The round button plays it, "Use" picks it.
 struct SoundRow: View {
+    @Environment(\.dynamicTypeSize) private var letters
     let title: String, about: String, icon: String?, shape: [Double], on: Bool, playing: Bool, verb: String
     let hear: () -> Void, use: () -> Void
     init(_ title: String, _ about: String, icon: String? = nil, shape: [Double] = [], on: Bool, playing: Bool = false, verb: String = "Use", hear: @escaping () -> Void, use: @escaping () -> Void) { self.title = title; self.about = about; self.icon = icon; self.shape = shape; self.on = on; self.playing = playing; self.verb = verb; self.hear = hear; self.use = use }
@@ -215,9 +216,9 @@ struct SoundRow: View {
                     Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 14)).offset(x: playing ? 0 : 1).foregroundStyle(playing ? Color.paper : Color.ink).frame(width: 44, height: 44).background(playing ? Color.ink : Color.wash, in: Circle())
                 }.buttonStyle(Bare()).accessibilityLabel(playing ? "Stop \(title)" : "Hear \(title)")
             }
-            VStack(alignment: .leading, spacing: 2) { Text(title).font(on ? .strong : .body2).tracking(-0.2).foregroundStyle(Color.ink).lineLimit(1); if !about.isEmpty { Text(about).font(.small).foregroundStyle(Color.quiet).lineLimit(1) } }.layoutPriority(1)
+            VStack(alignment: .leading, spacing: 2) { Text(title).font(on ? .strong : .body2).tracking(-0.2).foregroundStyle(Color.ink).lineLimit(1); if !about.isEmpty { Text(about).font(.small).foregroundStyle(Color.quiet).lineLimit(letters.isAccessibilitySize ? 2 : 1) } }.layoutPriority(1)
             Spacer(minLength: 4)
-            if !shape.isEmpty { SoundShape(bars: shape, moving: playing, on: on || playing).frame(width: 64, height: 26) }
+            if !shape.isEmpty, !letters.isAccessibilitySize { SoundShape(bars: shape, moving: playing, on: on || playing).frame(width: 64, height: 26) }
             Group {
                 if on { HStack(spacing: 7) { Dot(.here); Text("In use").font(.small).foregroundStyle(Color.ink) }.frame(minWidth: 62, alignment: .trailing) }
                 else { Button(verb, action: use).font(.smallStrong).foregroundStyle(Color.ink).padding(.horizontal, 14).frame(minHeight: 34).background(Color.wash, in: Capsule()).buttonStyle(Bare()).frame(minWidth: 62, minHeight: 44, alignment: .trailing).accessibilityLabel("\(verb) \(title)").accessibilityIdentifier("use-\(title)") }
