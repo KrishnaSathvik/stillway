@@ -4,8 +4,10 @@ import StillwayKit
 
 /// Apple's language model, on iPhones that have it. Everything it writes stays on the phone.
 enum Author {
-    static var isHere: Bool { if pretendMissing { return false }; return SystemLanguageModel.default.isAvailable && SystemLanguageModel.default.supportsLocale() }
+    static var isHere: Bool { if pretendHere { return true }; if pretendMissing { return false }; return SystemLanguageModel.default.isAvailable && SystemLanguageModel.default.supportsLocale() }
     static var pretendMissing = false
+    /// Only while testing on a Mac that has no writer: plays one, with words written beforehand.
+    static var pretendHere = false
     /// Why it can't write, in a sentence. Nil when it can.
     static var whyNot: String? {
         switch SystemLanguageModel.default.availability {
@@ -38,6 +40,14 @@ enum Author {
     static func film(idea text: String, wish: PlanMaker.Wish) async throws -> Film {
         // The built-in plan sets the length, shape and number of scenes; the words come from here.
         var film = PlanMaker.film(idea: text, wish: wish)
+        #if DEBUG
+        if pretendHere {
+            try await Task.sleep(for: .seconds(1.2))
+            let lines = ["My grandfather had a small radio shop.", "It was one room, with the door always open.", "People brought him what others had given up on.", "He listened first. Then he opened it.", "There was tea, and there was always a song.", "He never threw a part away.", "I sat next to him and held the screws.", "Some days nobody came. He opened anyway.", "He taught me to be patient with broken things.", "I still have his smallest screwdriver.", "Thank you, for all of it."]
+            for i in film.scenes.indices { film.scenes[i].words = lines[i == film.scenes.count - 1 ? lines.count - 1 : min(i, lines.count - 2)]; film.scenes[i].length = nil }
+            return film
+        }
+        #endif
         let length = film.wantedLength ?? 60, n = film.scenes.count, each = max(6, Int(length * 2.1 / Double(n)))
         let s = LanguageModelSession(instructions: voice)
         let d = try await s.respond(to: "Write a film of exactly \(n) scenes, about \(each) spoken words in each scene. The person’s idea: \(text.prefix(1500))", generating: Draft.self, options: GenerationOptions(temperature: 0.8)).content

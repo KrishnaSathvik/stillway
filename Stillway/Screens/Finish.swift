@@ -24,7 +24,7 @@ struct SaveScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 Headline(one: head.0, two: head.1, size: .big).padding(.top, 8)
                 picture.padding(.top, 22)
-                if state == .denied { Denied(what: "your Photos", why: "Stillway only ever adds films there. You can also share it or put it in Files instead.").padding(.top, 20) }
+                if state == .denied { Denied("Stillway can’t add to your Photos.", "Allow it in the iPhone’s Settings. It only ever adds films. Or share the film, or save it to Files, below.").padding(.top, 20) }
                 if case .trouble(let t) = state { Text(t).font(.body2).foregroundStyle(Color.quiet).padding(.top, 18) }
                 if state == .saved { after.padding(.top, 14) } else if !saving { choose.padding(.top, 10) }
             }.sides()
@@ -37,7 +37,7 @@ struct SaveScreen: View {
     var saving: Bool { if case .saving = state { true } else { false } }
     var head: (String, String) {
         switch state {
-        case .ready, .denied: ("Keep it.", "\(Say.length(Timing(film).length).capitalizedFirst), \(size).")
+        case .ready, .denied: ("Save your film.", "\(Say.length(Timing(film).length).capitalizedFirst), \(size).")
         case .saving: ("Saving.", "Keep Stillway open.")
         case .saved: ("Saved.", "It’s in your \(place).")
         case .trouble: ("That didn’t work.", "Your film is safe.")
@@ -60,7 +60,7 @@ struct SaveScreen: View {
             Three(FilmMaker.Quality.allCases, name: \.name, on: $studio.prefs.quality).padding(.top, 4)
             Aside("\(quality.about)").padding(.top, 2)
             let n = Checker.look(film).count
-            if n > 0 { Row("Check it over", Say.number(n, "thing")) { studio.go(.check(film.id)) }.padding(.top, 14) }
+            if n > 0 { Row("Quick check", Say.number(n, "thing") + " to look at") { studio.go(.check(film.id)) }.padding(.top, 14) }
         }
     }
     var after: some View {
@@ -69,7 +69,7 @@ struct SaveScreen: View {
             Row("Share it") { get { share = true } }
             Row("Make a shorter version") { studio.go(.cut(film.id, nil)) }
             Row("Cover and description") { studio.go(.post(film.id)) }
-            Row("Another shape") { state = .ready }
+            Row("Save it in another shape") { state = .ready }
         }
     }
     @ViewBuilder var foot: some View {
@@ -135,7 +135,7 @@ struct CutScreen: View {
                 Section2("Shape"); Three(Shape.allCases, name: \.name, on: $shape)
                 Aside("Your long film stays as it is. Only whole scenes come along, so nobody is cut off in the middle of a sentence.").padding(.top, 12)
             }.sides()
-        } foot: { Button("Make this one too") { var f = c; f.stage = .made; studio.flush(); let from = studio.shelf.folder(film.id), to = studio.shelf.folder(f.id); try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true); try? FileManager.default.copyItem(at: from, to: to); try? FileManager.default.removeItem(at: to.appendingPathComponent("versions.json")); studio.add(f); studio.path = [.film(f.id)] }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("make-short") }
+        } foot: { Button("Make the shorter one") { var f = c; f.stage = .made; studio.flush(); let from = studio.shelf.folder(film.id), to = studio.shelf.folder(f.id); try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true); try? FileManager.default.copyItem(at: from, to: to); try? FileManager.default.removeItem(at: to.appendingPathComponent("versions.json")); studio.add(f); studio.path = [.film(f.id)] }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("make-short") }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onAppear { shape = film.shape == .tall ? .tall : .tall; length = min(length, max(12, Timing(film).length - 2)); withAnimation(still ? nil : .smooth(duration: 0.7)) { grown = 1 } }
     }
@@ -163,12 +163,12 @@ struct PostScreen: View {
                     Button("Copy both") { UIPasteboard.general.string = title.trimmed + "\n\n" + text.trimmed; studio.note = .init(text: "Copied.") }.buttonStyle(Words())
                     if Author.isHere { Button(writing ? "Writing…" : "Write it for me") { writing = true; Task { defer { writing = false }; if let p = try? await Author.post(film) { title = p.0; text = p.1 } } }.buttonStyle(Words(color: .quiet)).disabled(writing) }
                 }.padding(.top, 6)
-                if film.scenes.contains(where: \.hasWords) { Row("Share the captions as a file") { let u = FileManager.default.temporaryDirectory.appendingPathComponent("Captions.srt"); try? CaptionMaker.file(for: film).write(to: u, atomically: true, encoding: .utf8); srt = u }.padding(.top, 14) }
+                if film.scenes.contains(where: \.hasWords) { Row("Share the captions as a text file") { let u = FileManager.default.temporaryDirectory.appendingPathComponent("Captions.srt"); try? CaptionMaker.file(for: film).write(to: u, atomically: true, encoding: .utf8); srt = u }.padding(.top, 14) }
             }.sides()
         }.onAppear { at = film.coverAt ?? Timing(film).length * 0.66; title = film.title; text = film.story }
         .sheet(item: $srt) { ShareSheet(items: [$0]).presentationDetents([.medium]) }
     }
     @State private var srt: URL?
-    func cover() { Task { guard let i = try? await FilmMaker.still(film, shelf: studio.shelf, at: at, short: 1080), await PHPhotoLibrary.requestAuthorization(for: .addOnly) == .authorized else { studio.note = .init(text: "Stillway may not add to Photos. You can change that in Settings."); return }; try? await PHPhotoLibrary.shared().performChanges { PHAssetCreationRequest.creationRequestForAsset(from: i) }; saved = true } }
+    func cover() { Task { guard let i = try? await FilmMaker.still(film, shelf: studio.shelf, at: at, short: 1080), await PHPhotoLibrary.requestAuthorization(for: .addOnly) == .authorized else { studio.note = .init(text: "Stillway can’t add to your Photos. Allow it in the iPhone’s Settings."); return }; try? await PHPhotoLibrary.shared().performChanges { PHAssetCreationRequest.creationRequestForAsset(from: i) }; saved = true } }
 }
 extension URL: @retroactive Identifiable { public var id: String { absoluteString } }

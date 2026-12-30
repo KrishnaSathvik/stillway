@@ -59,7 +59,7 @@ struct VoiceScreen: View {
     var how: some View {
         VStack(alignment: .leading, spacing: 0) {
             Section2("Speed"); Ruler(value: $pace, range: 0.7...1.35, step: 0.01, ends: ("Slow", "Fast"), name: "Speed", say: { "\(Int($0 * 100)) percent" }) { let p = pace; studio.change(film.id, "Change how fast the voice speaks") { $0.narrator.pace = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; heard = nil; hear(phone) }
-            Section2("Depth"); Ruler(value: $pitch, range: 0.7...1.3, step: 0.01, ends: ("Deep", "High"), name: "Depth", say: { "\(Int($0 * 100)) percent" }) { let p = pitch; studio.change(film.id, "Change how deep the voice is") { $0.narrator.pitch = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; heard = nil; hear(phone) }
+            Section2("High or low"); Ruler(value: $pitch, range: 0.7...1.3, step: 0.01, ends: ("Low", "High"), name: "High or low", say: { "\(Int($0 * 100)) percent" }) { let p = pitch; studio.change(film.id, "Change how deep the voice is") { $0.narrator.pitch = p; for i in $0.scenes.indices where $0.scenes[i].spoken?.made != "own" { $0.scenes[i].spoken = nil } }; heard = nil; hear(phone) }
         }
     }
     @ViewBuilder var service: some View {
@@ -126,7 +126,7 @@ struct RecordScreen: View {
                     Text(s.name).font(.small).foregroundStyle(Color.quiet).padding(.top, 24)
                     Text(s.words).titled().lineSpacing(5).foregroundStyle(Color.ink).padding(.top, 6).fixedSize(horizontal: false, vertical: true)
                     if rec.state != .denied { RecordFace(rec: rec).padding(.top, 30) }
-                    if rec.state == .denied { Denied(what: "the microphone", why: "Without it Stillway can’t hear you. The iPhone’s voices still work.").padding(.top, 16) }
+                    if rec.state == .denied { Denied("The microphone is off.", "Stillway can’t hear you without it. Turn it on in the iPhone’s Settings, or let one of the iPhone’s voices read it.").padding(.top, 16) }
                     if s.spoken?.made == "own", rec.state == .ready { HStack { Dot(.done); Text("You’ve read this one. Record again to replace it.").font(.small).foregroundStyle(Color.quiet) }.padding(.top, 16) }
                 }.sides()
             }
@@ -164,12 +164,13 @@ struct WordsScreen: View {
     @State private var working = false
     @State private var trouble: String?
     @FocusState private var on: Scene.ID?
+    var first: Bool { !film.isDone(.story) }
     var body: some View {
-        Page("Words", back: { save(); studio.path.removeLast() }) {
+        Page(first ? "Your story" : "Words", back: { save(); studio.path.removeLast() }) {
             VStack(alignment: .leading, spacing: 0) {
                 let n = film.scenes.reduce(0) { $0 + Timing.voiceLength(of: $1, pace: film.narrator.pace) }
-                Headline(one: "What the voice says.", two: n > 0 ? "\(Say.length(n)) of talking." : "Nothing yet.", size: .big).padding(.top, 8)
-                if film.keepsWords { Aside("These are your own words. Stillway never changes them by itself.").padding(.top, 10) }
+                Headline(one: first ? "Read your story." : "What the voice says.", two: n > 0 ? "\(Say.length(n)) of talking." : "Nothing yet.", size: .big).padding(.top, 8)
+                if first { Aside("Tap a line to change it.").padding(.top, 10) } else if film.keepsWords { Aside("These are your own words. Stillway never changes them by itself.").padding(.top, 10) }
                 if working { HStack(spacing: 10) { ProgressView(); Text("Writing").font(.body2).foregroundStyle(Color.quiet) }.padding(.top, 20) }
                 ForEach(film.scenes) { s in
                     VStack(alignment: .leading, spacing: 5) {
@@ -179,7 +180,10 @@ struct WordsScreen: View {
                 }
             }.sides()
         } trail: {
-            if Author.isHere { Button("Rewrite") { save(); asking = true }.buttonStyle(Words()).disabled(working) }
+            if Author.isHere { Button("Rewrite") { save(); asking = true }.buttonStyle(Words()).disabled(working).accessibilityIdentifier("rewrite") }
+        } foot: {
+            // The first time it's part of the way to the film: read it, then go on.
+            if first { Button("The story is right") { save(); studio.change(film.id, "Finish the story") { $0.told = true }; studio.path.removeLast() }.buttonStyle(Lamp(wide: true)).disabled(working).accessibilityIdentifier("story-right") }
         }
         .onChange(of: on) { save() }.onDisappear { save() }
         .sheet(isPresented: $asking) {
@@ -198,7 +202,7 @@ struct WordsScreen: View {
     func save() {
         let new = words.filter { k, v in v.trimmed != film[k]?.words }; words = [:]
         guard !new.isEmpty else { return }
-        studio.change(film.id, "Change the words") { f in for (k, v) in new { f[k]?.words = v.trimmed; if f[k]?.spoken?.made != "own" { f[k]?.spoken = nil } } }
+        studio.change(film.id, "Change the words") { f in for (k, v) in new { f.say(v.trimmed, in: k) } }
     }
 }
 
@@ -363,15 +367,15 @@ struct TitlesScreen: View {
     @State private var end2 = ""
     @FocusState private var on: Int?
     var body: some View {
-        Page("Titles", back: { save(); studio.path.removeLast() }) {
+        Page("Title and ending", back: { save(); studio.path.removeLast() }) {
             VStack(alignment: .leading, spacing: 0) {
                 Still(film: film, at: on == 2 || on == 3 || (film.opening == nil && film.closing != nil) ? Timing(film).length - 1.4 : 1.4).padding(.top, 6)
                 Section2("At the beginning")
-                WriteBox(text: $open, hint: "No title", lines: 1...3).focused($on, equals: 0).accessibilityIdentifier("title-open")
+                WriteBox(text: $open, hint: "Nothing", lines: 1...3).focused($on, equals: 0).accessibilityIdentifier("title-open")
                 WriteBox(text: $open2, hint: "A second line, if you like", lines: 1...2, font: .body2).focused($on, equals: 1).padding(.top, 8)
-                if film.opening != nil { Switch("Over the first picture", "Otherwise it stands alone, before it", on: Binding(get: { film.opening?.overPicture ?? true }, set: { v in studio.change(film.id, "Change the title") { $0.opening?.overPicture = v } })) }
+                if film.opening != nil { Switch("Over the first picture", "Off: it stands alone on black", on: Binding(get: { film.opening?.overPicture ?? true }, set: { v in studio.change(film.id, "Change the title") { $0.opening?.overPicture = v } })) }
                 Section2("At the end")
-                WriteBox(text: $end, hint: "No closing title", lines: 1...3).focused($on, equals: 2).accessibilityIdentifier("title-end")
+                WriteBox(text: $end, hint: "Nothing", lines: 1...3).focused($on, equals: 2).accessibilityIdentifier("title-end")
                 WriteBox(text: $end2, hint: "Names, a date, a thank you", lines: 1...4, font: .body2).focused($on, equals: 3).padding(.top, 8)
                 if film.closing != nil { Switch("Over the last picture", on: Binding(get: { film.closing?.overPicture ?? true }, set: { v in studio.change(film.id, "Change the closing title") { $0.closing?.overPicture = v } })) }
             }.sides()
@@ -418,7 +422,7 @@ struct CheckScreen: View {
     let film: Film
     var body: some View {
         let all = Checker.look(film)
-        Page("Check it over") {
+        Page("Quick check") {
             VStack(alignment: .leading, spacing: 0) {
                 Headline(one: all.isEmpty ? "Looks good." : "\(Say.count(all.count, "thing")) to look at.", two: all.isEmpty ? "Nothing to fix." : all.count == 1 ? "It won’t stop you." : "None of them stop you.", size: .big).padding(.top, 8).padding(.bottom, 14)
                 ForEach(all) { f in

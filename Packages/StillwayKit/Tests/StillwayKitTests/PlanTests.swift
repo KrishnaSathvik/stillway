@@ -124,3 +124,55 @@ import Testing
         #expect(Say.money(7.9) == "$7.90" && Say.money(15) == "$15" && Say.money(0) == "$0.00")
     }
 }
+
+/// The way from nothing to a film: one thing at a time, and never a silent film by accident.
+@Suite struct WayTests {
+    func photo(_ r: Double = 1.5) -> PlanMaker.Brought { .init(picture: Picture(kind: .photo, file: "a.jpg", ratio: r)) }
+    @Test func anIdeaGoesStoryPhotosFilm() {
+        var f = PlanMaker.film(idea: "A film about my grandfather’s radio shop")
+        #expect(f.steps == [.story, .photos, .film] && f.next == .story)
+        f.say("He could fix anything.", in: f.scenes[0].id)
+        #expect(f.next == .story, "one answer isn't the whole story yet")
+        f.told = true; #expect(f.next == .photos && f.speaks)
+        PlanMaker.fill(&f, with: f.scenes.map { _ in photo() }); #expect(f.next == .film)
+        f.stage = .made; #expect(Step.allCases.allSatisfy(f.isDone))
+    }
+    @Test func photosFirstAsksForTheStoryAndBringsAVoice() {
+        var f = PlanMaker.film(pictures: [photo(), photo(), photo()])
+        #expect(f.steps == [.photos, .story, .film] && f.next == .story && !f.speaks)
+        f.say("We left at five.", in: f.scenes[1].id)
+        #expect(f.narrator.kind == .phone(id: nil) && f.speaks, "words that nobody reads would be a trap")
+        f.told = true; #expect(f.next == .film)
+    }
+    @Test func aVoiceTakenOutOnPurposeStaysOut() {
+        var f = PlanMaker.film(script: "He left at six.\n\nShe stayed at home.")
+        #expect(f.next == .photos)
+        f.narrator.kind = .silent; f.say("He left at seven.", in: f.scenes[0].id); #expect(f.narrator.kind == .silent)
+    }
+    @Test func wordsOnlyLeavesNoBlackGaps() {
+        var f = PlanMaker.film(idea: "A film about my grandfather’s radio shop"); let n = f.scenes.count
+        #expect(f.useWordsOnly() == 0 && f.scenes.count == n, "without words there would be nothing left")
+        f.told = true; f.say("He could fix anything.", in: f.scenes[0].id); f.say("Thank you.", in: f.scenes[2].id)
+        #expect(f.useWordsOnly() == n - 2 && f.scenes.map(\.words) == ["He could fix anything.", "Thank you."] && f.next == .film)
+    }
+    @Test func lengthBeforeAndAfterWriting() {
+        var f = PlanMaker.film(idea: "A one minute film about my dog"); let one = f.scenes.count
+        PlanMaker.change(length: 15, of: &f); #expect(abs(Timing(f).length - 15) < 0.3 && f.scenes.count < one)
+        f.say("This is Bruno, and this is his favorite spot by the window.", in: f.scenes[0].id); let n = f.scenes.count
+        PlanMaker.change(length: 30, of: &f); #expect(f.scenes.count == n && f.scenes[0].hasWords && abs(Timing(f).length - 30) < 0.3)
+    }
+    @Test func uprightPhotosMakeATallFilm() {
+        #expect(PlanMaker.shape(for: [photo(0.75), photo(0.75), photo()]) == .tall); #expect(PlanMaker.shape(for: [photo(0.75), photo()]) == .wide)
+    }
+    /// Every example under a film does something to it.
+    @Test func examplesWork() {
+        var made = Example.film(); made.stage = .made
+        let silent = PlanMaker.film(pictures: (0..<12).map { _ in photo() }), tiny = PlanMaker.film(pictures: [photo(0.7), photo(0.7)], wish: .init(shape: .tall))
+        for f in [made, silent, tiny] {
+            let l = Asker.examples(for: f); #expect(l.count >= 4, "\(l)")
+            for t in l { if case .change(let p) = Asker().read(t, film: f) { #expect(p.film != f) } else { Issue.record("“\(t)” does nothing") } }
+        }
+        print("EXAMPLES", Asker.examples(for: made), Asker.examples(for: silent), Asker.examples(for: tiny))
+        #expect(!Asker.examples(for: silent).contains { $0.contains("voice") })
+    }
+}

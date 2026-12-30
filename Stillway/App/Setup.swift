@@ -12,6 +12,7 @@ import UIKit
         let root = s("swRoot").map { FileManager.default.temporaryDirectory.appendingPathComponent($0) } ?? Studio.home
         if d.bool(forKey: "swReset") { try? FileManager.default.removeItem(at: root) }
         if d.bool(forKey: "swStill") { UIView.setAnimationsEnabled(false) }
+        Author.pretendHere = d.bool(forKey: "swWriter")
         Author.pretendMissing = d.bool(forKey: "swNoWriter")
         let keys = Keys(group: s("swRoot") == nil && s("swStandIn") == nil ? "com.krishnasathvik.stillway.keys" : "stillway.testing")
         if d.bool(forKey: "swReset") { for x in ServiceID.allCases { keys[x] = nil } }

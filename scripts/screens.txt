@@ -2,72 +2,80 @@
 01-welcome | 5 | -swOpen welcome
 02-home | 5 | -swOpen home -swDemo films
 03-home-new | 5 | -swOpen home
-04-plan | 5 | -swOpen plan:new
-05-plan-photos | 5 | -swOpen plan
-06-making | 5 | -swOpen making -swDemo hold
-07-film | 9 | -swOpen film
-08-film-asked | 10 | -swOpen film -swAsk "make the college memories warmer"
-09-save | 7 | -swOpen save
-10-saved | 7 | -swOpen save -swDemo saved
-11-scene | 7 | -swOpen scene:9
-12-scene-empty | 5 | -swOpen scene:2:new
-13-voice | 6 | -swOpen voice
-14-record | 5 | -swOpen record
-15-words | 5 | -swOpen words
-16-music | 5 | -swOpen music
-17-captions | 6 | -swOpen captions
-18-colors | 6 | -swOpen colors
-19-titles | 6 | -swOpen titles
-20-order | 5 | -swOpen order
-21-versions | 5 | -swOpen versions -swDemo changed
-22-check | 5 | -swOpen check -swDemo changed
-23-shorter | 6 | -swOpen cut
-24-post | 6 | -swOpen post
-25-script | 4 | -swOpen script
-26-photos | 4 | -swOpen photos
-27-tell | 4 | -swOpen say
-28-clips | 4 | -swOpen clips
-29-ideas | 4 | -swOpen ideas
-30-answer | 4 | -swOpen answer:2:new
-31-films | 5 | -swOpen films -swDemo films
-32-series | 5 | -swOpen series -swDemo films
-33-people | 5 | -swOpen people -swDemo films
-34-person | 5 | -swOpen person -swDemo films
-35-places | 5 | -swOpen places -swDemo films
-36-place | 5 | -swOpen place -swDemo films
-37-search | 5 | -swOpen search -swSearch camera
-38-search-empty | 4 | -swOpen search
-39-trash | 5 | -swOpen trash -swDemo films,trash
-40-settings | 4 | -swOpen settings
-41-services | 4 | -swOpen services
-42-service | 4 | -swOpen service:fal
-43-service-on | 4 | -swOpen service:elevenLabs -swDemo keys,yes
-44-spending | 4 | -swOpen spending -swDemo keys,spent
-45-privacy | 4 | -swOpen privacy -swDemo keys,yes
-46-privacy-none | 4 | -swOpen privacy
-47-about | 4 | -swOpen about
-48-copyvoice | 4 | -swOpen copyvoice -swDemo keys
-49-save-denied | 6 | -swOpen save -swDemo denied
-50-search-nothing | 4 | -swOpen search -swSearch giraffe
-51-home-empty | 4 | -swOpen home -swDemo none
-52-home-typed | 4 | -swOpen home -swTyped "A film about my grandfather’s radio shop. He could fix anything."
-53-ask-length | 4 | -swOpen home -swSheet length
-54-ask-shape | 4 | -swOpen home -swSheet shape
-55-no-photos | 4 | -swOpen plan:new -swSheet pictures
-56-price | 4 | -swOpen plan:new -swDemo keys,wanted -swSheet send
-57-over-limit | 4 | -swOpen plan:new -swDemo keys,wanted,limit -swSheet send
-58-offline | 4 | -swOpen plan:new -swDemo keys,wanted,offline -swSheet send
-59-making-failed | 5 | -swOpen making -swDemo broken
-60-movement | 5 | -swOpen scene:9 -swSheet move
-61-framing | 5 | -swOpen scene:9 -swSheet frame
-62-words-on-picture | 5 | -swOpen scene:9 -swSheet text
-63-sound | 5 | -swOpen scene:1 -swSheet sound
-64-scene-colors | 6 | -swOpen scene:9 -swSheet look
-65-how-it-begins | 5 | -swOpen scene:9 -swSheet join
-66-who-and-where | 5 | -swOpen scene:9 -swSheet people
-67-record-denied | 4 | -swOpen record -swDemo denied
-68-tell-denied | 4 | -swOpen say -swDemo denied
-69-film-asked-all | 9 | -swOpen film -swAsk "black and white"
-70-film-cannot | 8 | -swOpen film -swAsk "make everyone fly"
-71-film-one | 9 | -swOpen film -swAsk "hold the last scene longer"
-72-story | 4 | -swOpen plan:new -swSheet story
+04-idea | 4 | -swOpen idea
+05-idea-typed | 4 | -swOpen idea -swTyped "My grandfather’s radio shop. He could fix anything."
+06-more-ways | 4 | -swOpen home -swSheet ways
+07-plan-story | 5 | -swOpen plan:new
+08-plan-story-half | 5 | -swOpen plan:new -swDemo some
+09-plan-story-written | 5 | -swOpen plan:new -swDemo written
+10-story-to-read | 5 | -swOpen words:new -swDemo written
+11-question | 4 | -swOpen answer:2:new
+12-plan-photos | 5 | -swOpen plan:new -swDemo told
+13-no-photos | 4 | -swOpen plan:new -swDemo told -swSheet pictures
+14-plan-ready | 6 | -swOpen plan:new -swDemo told,filled
+15-plan-no-words | 6 | -swOpen plan:new -swDemo wordless,filled
+16-more-choices | 6 | -swOpen plan:new -swDemo told,filled -swSheet more
+17-making | 5 | -swOpen making -swDemo hold
+18-film | 9 | -swOpen film
+19-film-asked | 10 | -swOpen film -swAsk "make the college memories warmer"
+20-film-asked-all | 9 | -swOpen film -swAsk "black and white"
+21-film-one | 9 | -swOpen film -swAsk "hold the last scene longer"
+22-film-cannot | 8 | -swOpen film -swAsk "make everyone fly"
+23-save | 7 | -swOpen save
+24-saved | 7 | -swOpen save -swDemo saved
+25-save-denied | 6 | -swOpen save -swDemo denied
+26-scene | 7 | -swOpen scene:9
+27-scene-empty | 5 | -swOpen scene:2:new
+28-voice | 6 | -swOpen voice
+29-record | 5 | -swOpen record
+30-record-denied | 4 | -swOpen record -swDemo denied
+31-words | 5 | -swOpen words
+32-music | 5 | -swOpen music
+33-captions | 6 | -swOpen captions
+34-colors | 6 | -swOpen colors
+35-titles | 6 | -swOpen titles
+36-order | 5 | -swOpen order
+37-versions | 5 | -swOpen versions -swDemo changed
+38-check | 5 | -swOpen check -swDemo changed
+39-shorter | 6 | -swOpen cut
+40-post | 6 | -swOpen post
+41-text | 4 | -swOpen script
+42-photos | 4 | -swOpen photos
+43-voice-start | 4 | -swOpen say
+44-voice-denied | 4 | -swOpen say -swDemo denied
+45-videos | 4 | -swOpen clips
+46-films | 5 | -swOpen films -swDemo films
+47-series | 5 | -swOpen series -swDemo films
+48-people | 5 | -swOpen people -swDemo films
+49-person | 5 | -swOpen person -swDemo films
+50-place | 5 | -swOpen place -swDemo films
+51-search | 5 | -swOpen search -swSearch camera
+52-search-empty | 4 | -swOpen search
+53-search-nothing | 4 | -swOpen search -swSearch giraffe
+54-trash | 5 | -swOpen trash -swDemo films,trash
+55-settings | 4 | -swOpen settings
+56-ai | 4 | -swOpen services
+57-ai-company | 4 | -swOpen service:fal
+58-ai-connected | 4 | -swOpen service:elevenLabs -swDemo keys,yes
+59-spending | 4 | -swOpen spending -swDemo keys,spent
+60-privacy | 4 | -swOpen privacy -swDemo keys,yes
+61-privacy-none | 4 | -swOpen privacy
+62-about | 4 | -swOpen about
+63-copyvoice | 4 | -swOpen copyvoice -swDemo keys
+64-home-empty | 4 | -swOpen home -swDemo none
+65-ask-length | 4 | -swOpen plan:new -swSheet length
+66-ask-shape | 4 | -swOpen plan:new -swSheet shape
+67-price | 4 | -swOpen plan:new -swDemo keys,wanted -swSheet send
+68-over-limit | 4 | -swOpen plan:new -swDemo keys,wanted,limit -swSheet send
+69-offline | 4 | -swOpen plan:new -swDemo keys,wanted,offline -swSheet send
+70-making-failed | 5 | -swOpen making -swDemo broken
+71-movement | 5 | -swOpen scene:9 -swSheet move
+72-which-part | 5 | -swOpen scene:9 -swSheet frame
+73-words-on-picture | 5 | -swOpen scene:9 -swSheet text
+74-sound | 5 | -swOpen scene:1 -swSheet sound
+75-scene-colors | 6 | -swOpen scene:9 -swSheet look
+76-how-it-starts | 5 | -swOpen scene:9 -swSheet join
+77-people-in-scene | 5 | -swOpen scene:9 -swSheet people
+78-scene-more | 7 | -swOpen scene:9 -swSheet more
+79-name | 4 | -swOpen plan:new -swSheet story
+80-ai-pictures | 4 | -swOpen plan:new -swDemo keys,told -swSheet pictures

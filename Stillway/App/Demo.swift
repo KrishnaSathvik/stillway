@@ -37,10 +37,9 @@ import SwiftUI
         let n = part.compactMap(Int.init).first ?? 0
         func s() -> Scene.ID { let l = studio[id]!.scenes; return l[min(max(0, n - 1), l.count - 1)].id }
         switch part[0] {
-        case "people": studio.tab = .people
-        case "places": studio.tab = .places
-        case "search": studio.tab = .search
-        case "plan": studio.path = [.plan(id)]; if does.contains("wanted") { studio.change(id, "Have them made") { for i in $0.scenes.indices { $0.scenes[i].wanted = Wanted(from: .fal) } } }
+        case "people": studio.path = [.settings, .people]
+        case "search": studio.path = [.films, .search]
+        case "plan": studio.path = [.plan(id)]; if does.contains("wanted") { studio.change(id, "Have them made") { $0.told = true; for i in $0.scenes.indices { $0.scenes[i].wanted = Wanted(from: .fal) } } }
         case "answer": studio.path = [.plan(id), .answer(id, max(0, n - 1))]
         case "order": studio.path = [.plan(id), .order(id)]
         case "making": studio.path = [.plan(id), .making(id)]
@@ -62,11 +61,11 @@ import SwiftUI
         case "photos": studio.path = [.photos]
         case "clips": studio.path = [.clips]
         case "say": studio.path = [.voice]
-        case "ideas": studio.path = [.ideas]
+        case "idea": studio.path = [.idea]
         case "films": studio.path = [.films]
         case "series": studio.path = [.films] + (studio.series.first.map { [.series($0.id)] } ?? [])
-        case "person": studio.tab = .people; studio.path = studio.people.first.map { [.person($0.id)] } ?? []
-        case "place": studio.tab = .places; studio.path = studio.places.first.map { [.place($0.id)] } ?? []
+        case "person": studio.path = studio.people.first.map { [.person($0.id)] } ?? []
+        case "place": studio.path = studio.places.first.map { [.place($0.id)] } ?? []
         case "trash": studio.path = [.films, .trash]
         case "settings": studio.path = [.settings]
         case "spending": studio.path = [.settings, .spending]
@@ -79,7 +78,22 @@ import SwiftUI
         }
     }
     static func draft(_ studio: Studio) -> Film.ID {
-        let f = PlanMaker.film(idea: UserDefaults.standard.string(forKey: "swIdea") ?? "A film about my grandfather’s radio shop. He could fix anything.", wish: .init(length: 60, shape: .wide))
+        var f = PlanMaker.film(idea: UserDefaults.standard.string(forKey: "swIdea") ?? "A film about my grandfather’s radio shop. He could fix anything.", wish: .init(length: 60, shape: .wide))
+        // How far along it is: a few answers, the whole story, or the story and every photo.
+        let does = UserDefaults.standard.string(forKey: "swDemo") ?? ""
+        let said = ["He was my grandfather, and everyone brought him their radios.", "One room on the corner, with the door always open.", "He opened at six and closed when the last person left.", "He could fix anything with a piece of wire.", "We drank tea and he let me hold the screws.", "Listen first. Then fix it.", "I still have his smallest screwdriver.", "Thank you, for all of it."]
+        if does.contains("some") { for i in 0..<3 { f.say(said[i], in: f.scenes[i].id) } }
+        if does.contains("told") { for i in f.scenes.indices { f.say(said[min(i, said.count - 1)], in: f.scenes[i].id) }; f.told = true }
+        if does.contains("wordless") { f.told = true }
+        if does.contains("written") { for i in f.scenes.indices { f.say(said[min(i, said.count - 1)], in: f.scenes[i].id) } }
+        if does.contains("filled"), let folder = UserDefaults.standard.string(forKey: "swFiles") {
+            let from = URL(fileURLWithPath: folder).deletingLastPathComponent().appendingPathComponent("Stillway/Resources/Example")
+            for i in f.scenes.indices {
+                let n = String(format: "scene-%02d.jpg", i + 5), to = studio.shelf.file(n, in: f.id)
+                try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true); try? FileManager.default.copyItem(at: from.appendingPathComponent(n), to: to)
+                let size = UIImage(contentsOfFile: to.path)?.size ?? CGSize(width: 3, height: 2); f.scenes[i].use(Picture(kind: .photo, file: n, ratio: size.width / max(1, size.height)))
+            }
+        }
         studio.add(f); return f.id
     }
     /// Three more films, as someone who has used Stillway for a while would have them.
@@ -93,6 +107,7 @@ import SwiftUI
             try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true); try? FileManager.default.copyItem(at: from, to: to)
             let size = UIImage(contentsOfFile: to.path)?.size ?? CGSize(width: 3, height: 2)
             let spots = pic == "amma" ? Array(repeating: Point(0.6, 0.42), count: 4) : [Point(0.35, 0.5), Point(0.6, 0.45), Point(0.5, 0.6), Point(0.7, 0.5)]
+            if !made { f.told = true; for i in f.scenes.indices { f.say("She never measured anything.", in: f.scenes[i].id) } }
             for i in f.scenes.indices where made || i < 2 { var p = Picture(kind: .photo, file: pic + ".jpg", ratio: size.width / max(1, size.height)); p.focus = spots[i % 4]; f.scenes[i].use(p); f.scenes[i].frame.zoom = i == f.scenes.count * 2 / 3 ? 1 : [1.0, 1.6, 2.1, 1.3][i % 4] }
             f.changed = Date().addingTimeInterval(-86400 * days); also(&f); studio.put(f); try? studio.shelf.save(f)
         }

@@ -11,9 +11,9 @@ public enum PlanMaker {
 
     // MARK: From a sentence
 
-    public static func film(idea text: String, wish: Wish = .init()) -> Film {
+    public static func film(idea text: String, wish: Wish = .init(), exactly: Double? = nil) -> Film {
         let idea = Idea(text)
-        let length = idea.length ?? wish.length ?? 60
+        let length = exactly ?? idea.length ?? wish.length ?? 60
         let beats = StoryShapes.beats(for: idea.kind)
         let perScene: Double = length <= 30 ? 5 : length <= 90 ? 7.5 : 11
         let count = min(max(Int((length / perScene).rounded()), 3), beats.count)
@@ -156,7 +156,7 @@ public enum PlanMaker {
     public static func film(pictures: [Brought], title: String? = nil, wish: Wish = .init(), origin: Film.Origin = .photos) -> Film {
         let sorted = pictures.allSatisfy { $0.picture.taken != nil } ? pictures.sorted { $0.picture.taken! < $1.picture.taken! } : pictures
         var scenes = sorted.enumerated().map { i, b -> Scene in
-            var s = Scene(name: b.label ?? (b.picture.kind == .clip ? "Clip \(i + 1)" : "Photo \(i + 1)"))
+            var s = Scene(name: b.label ?? (b.picture.kind == .clip ? "Video \(i + 1)" : "Photo \(i + 1)"))
             s.use(b.picture)
             s.ask = "What was happening here?"
             if b.picture.kind == .photo { s.move = Move(i % 3 == 1 ? .away : i % 3 == 2 ? (i % 2 == 0 ? .left : .right) : .closer, amount: 0.4) }
@@ -240,6 +240,18 @@ public enum PlanMaker {
             }
         }
     }
+
+    /// Another length, chosen by the person. As long as nothing was written or added, the number of scenes changes with it.
+    public static func change(length goal: Double?, of film: inout Film) {
+        film.wantedLength = goal
+        guard let goal else { for i in film.scenes.indices where film.scenes[i].hasWords { film.scenes[i].length = nil }; return }
+        if film.origin == .idea, film.told != true, film.scenes.allSatisfy({ !$0.hasWords && $0.picture == nil && $0.wanted == nil }) {
+            film.scenes = self.film(idea: film.idea, wish: Wish(length: goal, shape: film.shape), exactly: goal).scenes; return
+        }
+        fit(&film, to: goal)
+    }
+    /// Tall when most photos are taken upright, wide otherwise.
+    public static func shape(for pictures: [Brought]) -> Shape { pictures.filter { $0.picture.ratio < 1 }.count * 2 > pictures.count ? .tall : .wide }
 
     /// The shortest a scene can be and still say its words.
     public static func least(_ scene: Scene, pace: Double = 1) -> Double {

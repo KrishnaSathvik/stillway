@@ -3,20 +3,17 @@ import StillwayKit
 import SwiftUI
 
 enum Route: Hashable {
-    case script, photos, voice, clips, ideas
+    case idea, script, photos, voice, clips
     case plan(Film.ID), answer(Film.ID, Int), order(Film.ID), making(Film.ID)
     case film(Film.ID), scene(Film.ID, Scene.ID), versions(Film.ID), check(Film.ID), narrator(Film.ID), record(Film.ID, Scene.ID?), words(Film.ID), music(Film.ID), captions(Film.ID), colors(Film.ID), titles(Film.ID)
     case save(Film.ID), cut(Film.ID, Double?), post(Film.ID)
-    case films, series(UUID), person(UUID), place(UUID), trash
+    case films, search, series(UUID), people, person(UUID), place(UUID), trash
     case settings, spending, services, service(ServiceID), privacy, about, copyVoice
 }
-enum Tab: String, CaseIterable { case films = "Films", people = "People", places = "Places", search = "Search" }
 
 struct Prefs: Codable, Equatable {
     var welcomed = false
     var hints: Set<String> = []
-    var length: Double = 60
-    var shape: Shape = .wide
     var quality: FilmMaker.Quality = .good
     /// Which services may get words or photos, and since when.
     var words: [String: Date] = [:]
@@ -39,10 +36,11 @@ struct Prefs: Codable, Equatable {
     var wallet = Wallet() { didSet { keep(wallet, "wallet") } }
     var book = PriceBook.current { didSet { keep(book, "prices") } }
     var prefs = Prefs() { didSet { keep(prefs, "prefs") } }
-    var tab: Tab = .films
     var path: [Route] = []
     var note: Note?
     var online = true
+    /// "Choose photos" on Home opens the picker right away. The page behind it explains.
+    @ObservationIgnored var pickAtOnce = false
     private(set) var pasts: [Film.ID: History] = [:]
     private(set) var makings: [Film.ID: Making] = [:]
     @ObservationIgnored var services: Services
@@ -129,7 +127,7 @@ struct Prefs: Codable, Equatable {
     func eraseEverything() {
         for m in makings.values { m.stop() }; makings = [:]; for t in saves.values { t.cancel() }; saves = [:]
         for s in ServiceID.allCases { keys[s] = nil }
-        loading = true; films = []; pasts = [:]; series = []; people = []; places = []; wallet = Wallet(); book = .current; prefs = Prefs(); path = []; tab = .films; note = nil; loading = false
+        loading = true; films = []; pasts = [:]; series = []; people = []; places = []; wallet = Wallet(); book = .current; prefs = Prefs(); path = []; note = nil; loading = false
         try? shelf.deleteEverything(); Task { await Thumbs.shared.forget() }
         putExample()
     }
@@ -149,6 +147,8 @@ struct Prefs: Codable, Equatable {
     // MARK: Going places
 
     func go(_ r: Route) { path.append(r) }
+    /// A finished film opens as a film, an unfinished one where it was left.
+    func open(_ f: Film) { go(f.stage == .made ? .film(f.id) : .plan(f.id)) }
     /// Leaves everything behind that led here: the way back is Home.
     func only(_ r: Route) { path = [r] }
     func hint(_ h: String) -> Bool { !prefs.hints.contains(h) }

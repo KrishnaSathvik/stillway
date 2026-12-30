@@ -27,7 +27,7 @@ struct Root: View {
         ZStack {
             if studio.prefs.welcomed {
                 NavigationStack(path: $studio.path) {
-                    Tabs().toolbar(.hidden, for: .navigationBar).navigationDestination(for: Route.self) { Go(route: $0) }
+                    Home().toolbar(.hidden, for: .navigationBar).navigationDestination(for: Route.self) { Go(route: $0) }
                 }.transition(.opacity)
             } else { Welcome().transition(.opacity) }
         }
@@ -48,7 +48,7 @@ struct Go: View {
         case .photos: PicturesStart(clips: false)
         case .clips: PicturesStart(clips: true)
         case .voice: VoiceStart()
-        case .ideas: Ideas()
+        case .idea: IdeaStart()
         case .plan(let id): film(id) { PlanScreen(film: $0) }
         case .answer(let id, let i): film(id) { AnswerScreen(film: $0, start: i) }
         case .order(let id): film(id) { OrderScreen(film: $0) }
@@ -68,6 +68,8 @@ struct Go: View {
         case .cut(let id, let l): film(id) { CutScreen(film: $0, length: l ?? 30) }
         case .post(let id): film(id) { PostScreen(film: $0) }
         case .films: AllFilms()
+        case .search: SearchScreen()
+        case .people: Cards()
         case .series(let id): SeriesScreen(id: id)
         case .person(let id): CardScreen(kind: .person, id: id)
         case .place(let id): CardScreen(kind: .place, id: id)
@@ -86,36 +88,6 @@ struct Go: View {
 struct Gone: View {
     @Environment(Studio.self) private var studio
     var body: some View { Page("Stillway") { Nothing(one: "This isn’t here any more.", two: "It was deleted.", button: "Go home") { studio.path = [] }.sides() } }
-}
-
-/// The four places in the app. A blue dot shows where you are.
-struct Tabs: View {
-    @Environment(Studio.self) private var studio
-    @State private var typing = false
-    var body: some View {
-        Group {
-            switch studio.tab {
-            case .films: Home()
-            case .people: Cards(kind: .person)
-            case .places: Cards(kind: .place)
-            case .search: SearchScreen()
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !typing {
-                HStack(spacing: 0) {
-                    ForEach(Tab.allCases, id: \.self) { t in
-                        Button { studio.tab = t } label: {
-                            VStack(spacing: 5) { Text(t.rawValue).font(studio.tab == t ? .smallStrong : .small).foregroundStyle(studio.tab == t ? Color.ink : Color.quiet); Dot(.here, 5).opacity(studio.tab == t ? 1 : 0) }
-                                .frame(maxWidth: .infinity, minHeight: 50).contentShape(Rectangle())
-                        }.buttonStyle(Bare()).accessibilityAddTraits(studio.tab == t ? .isSelected : []).accessibilityIdentifier("tab-\(t.rawValue)")
-                    }
-                }.padding(.horizontal, 10).padding(.top, 4).background(Color.paper.ignoresSafeArea()).hair(.top)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
-    }
 }
 
 /// One line at the bottom that says what just happened, with a way to take it back.

@@ -43,6 +43,16 @@ public struct Asker: Sendable {
         case cannot(String)
     }
 
+    /// Things to try on this film. Only what really changes something, the most useful first.
+    public static func examples(for film: Film) -> [String] {
+        let l = Timing(film).length, asker = Asker()
+        let all = [l > 34 ? "Make it shorter" : l < 20 ? "Make it longer" : nil, "Warmer colors", "Happier music", "Bigger captions", film.shape == .tall ? "Make it wide" : "Make it tall", "Slower voice", "Black and white", "Take out the pauses", "Move less"].compactMap { $0 }
+        return all.filter { t in
+            if !film.speaks, t.contains("voice") || t.contains("captions") || t.contains("pauses") { return false }
+            if case .change(let p) = asker.read(t, film: film) { return p.film != film }; return false
+        }
+    }
+
     // MARK: Reading
 
     public func read(_ text: String, film: Film) -> Answer {

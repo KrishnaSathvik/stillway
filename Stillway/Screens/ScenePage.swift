@@ -14,6 +14,7 @@ struct SceneScreen: View {
     @State private var sheet: Ask?
     @State private var length: Double?
     @State private var trouble = false
+    @State private var more = false
     @FocusState private var typing: Bool
     enum Ask: Identifiable { case name, move, frame, trim, text, sound, look, join, people, earlier, make, send(Film); var id: String { "\(self)".prefix(6).description } }
 
@@ -39,7 +40,7 @@ struct SceneScreen: View {
                     Button(s.locked ? "Unlock this scene" : "Lock this scene") { edit(s.locked ? "Unlock \(s.name)" : "Lock \(s.name)") { $0.locked.toggle() } }
                     Button("Show it twice") { let id = s.id; studio.change(film.id, "Copy \(s.name)") { f in if let i = f.index(id) { var c = f.scenes[i]; c.id = UUID(); c.name += " again"; f.scenes.insert(c, at: i + 1) } } }
                     Button("Split in two") { split() }.disabled(timing.slots[i].length < 3)
-                    if i + 1 < film.scenes.count { Button("Join with the next scene") { let id = s.id; studio.change(film.id, "Join two scenes") { $0.merge(id) }; words = film[id]?.words ?? words; refresh() } }
+                    if i + 1 < film.scenes.count { Button("Make one scene of this and the next") { let id = s.id; studio.change(film.id, "Join two scenes") { $0.merge(id) }; words = film[id]?.words ?? words; refresh() } }
                     Divider()
                     Button("Take this scene out", role: .destructive) { out() }.disabled(film.scenes.count < 2)
                 } label: { Icon("ellipsis", 18).frame(width: 44, height: 44) }.accessibilityLabel("More").accessibilityIdentifier("more").padding(.trailing, -12)
@@ -58,13 +59,13 @@ struct SceneScreen: View {
             case .sound: SoundSheet(film: film, scene: s)
             case .look: LookSheet(film: film, scene: s)
             case .join: JoinSheet(film: film, scene: s)
-            case .people: WhoSheet(film: film, scene: s)
+            case .people: WhoSheet(film: film, scene: s, everyone: studio.people.isEmpty && studio.places.isEmpty ? nil : { studio.go(.people) })
             case .earlier: EarlierSheet(film: film, scene: s)
             case .make: MakeSheet(film: film, scene: s) { sheet = .send($0) }
             case .send(let f): SendSheet(film: f, quote: studio.quote(f)) { let id = s.id, w = f[s.id]?.wanted; studio.change(film.id, "Have \(s.name) made") { $0[id]?.wanted = w }; Task { await studio.making(film.id).touchUp(); if case .failed(let why) = studio.making(film.id).state { studio.note = .init(text: why) } } }
             }
         }
-        .onAppear { words = s.words; if let d = Demo.sheet { let all: [String: Ask] = ["move": .move, "frame": .frame, "trim": .trim, "text": .text, "sound": .sound, "look": .look, "join": .join, "people": .people, "make": .make]; sheet = all[d] } }.onDisappear { saveWords() }
+        .onAppear { words = s.words; if let d = Demo.sheet { let all: [String: Ask] = ["move": .move, "frame": .frame, "trim": .trim, "text": .text, "sound": .sound, "look": .look, "join": .join, "people": .people, "make": .make]; sheet = all[d]; if d == "more" { more = true } } }.onDisappear { saveWords() }
         .onChange(of: typing) { if !$1 { saveWords() } }
     }
 
@@ -74,7 +75,7 @@ struct SceneScreen: View {
         let r = film.shape.ratio, making = studio.making(film.id).steps[s.id] == .working
         return ZStack {
             if s.picture != nil { Living(scene: s, film: film, length: timing.slots[i].length) }
-            else { Button { picking = true } label: { SceneCard(scene: s, film: film, plus: false).overlay { VStack(spacing: 8) { Icon("plus", 22, .light); Text("Add a photo or clip").font(.body2) }.foregroundStyle(Color.quiet) } }.buttonStyle(Bare()).accessibilityIdentifier("add-picture") }
+            else { Button { picking = true } label: { SceneCard(scene: s, film: film, plus: false).overlay { VStack(spacing: 8) { Icon("plus", 22, .light); Text("Add a photo or video").font(.body2) }.foregroundStyle(Color.quiet) } }.buttonStyle(Bare()).accessibilityIdentifier("add-picture") }
             if loading || making { RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.35)); VStack(spacing: 10) { ProgressView().tint(.white); if making { Text("Being made").font(.small).foregroundStyle(.white) } } }
         }.aspectRatio(r, contentMode: .fit).frame(maxHeight: r < 1 ? 380 : 330).frame(maxWidth: .infinity)
         .overlay(alignment: .topTrailing) { if s.locked { HStack(spacing: 6) { Icon("lock.fill", 11); Text("Locked").font(.tiny) }.foregroundStyle(.white).padding(.horizontal, 10).padding(.vertical, 6).background(.black.opacity(0.5), in: Capsule()).padding(10) } }
@@ -84,7 +85,7 @@ struct SceneScreen: View {
         Task {
             let r = await PhotosIn.bring([x], into: film.id, shelf: studio.shelf) { _ in }
             if var b = r.got.first?.picture {
-                // A long clip starts at its liveliest moment. It can be moved under "Which part".
+                // A long clip starts at its liveliest moment. It can be moved under "Which moment".
                 var from = 0.0
                 if b.kind == .clip, let l = b.clipLength, let u = Files(shelf: studio.shelf, film: film.id).url(b.file) { from = await PhotosIn.bestMoment(u, length: l, want: timing[id]?.length ?? 5) }
                 b.focus = b.focus ?? .middle; let p = b
@@ -101,12 +102,12 @@ struct SceneScreen: View {
             Text("What the voice says").font(.small).foregroundStyle(Color.quiet)
             WriteBox(text: $words, hint: s.ask ?? "Nothing. The picture speaks for itself.", lines: 2...8, font: .body2).focused($typing).accessibilityIdentifier("scene-words")
             if film.narrator.kind == .own, s.spoken?.made == "own", words.trimmed != s.words { Aside("This changes the captions. Your recording stays as it is.") }
-            else if film.narrator.kind == .silent, !words.trimmed.isEmpty { HStack { Aside("No voice is picked for this film."); Spacer(); Button("Pick one") { saveWords(); studio.go(.narrator(film.id)) }.buttonStyle(Words()).font(.smallStrong) } }
+            else if film.narrator.kind == .silent, !words.trimmed.isEmpty { HStack { Aside("This film has no voice, so nobody reads this."); Spacer(); Button("Pick one") { saveWords(); studio.go(.narrator(film.id)) }.buttonStyle(Words()).font(.smallStrong) } }
         }
     }
     func saveWords() {
         let t = words.trimmed; guard t != s.words else { return }
-        edit("Change the words in \(s.name)") { x in x.words = t; if x.spoken?.made != "own" { x.spoken = nil }; if t.isEmpty { x.spoken = nil } }
+        let id = s.id; studio.change(film.id, "Change the words in \(s.name)") { $0.say(t, in: id) }
     }
     func refresh() { words = film[start]?.words ?? "" }
 
@@ -126,22 +127,24 @@ struct SceneScreen: View {
     var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let p = s.picture {
-                Row(p.kind == .clip ? "Change the clip" : "Change the photo") { picking = true }.accessibilityIdentifier("change-picture")
+                Row(p.kind == .clip ? "Change the video" : "Change the photo") { picking = true }.accessibilityIdentifier("change-picture")
                 if s.pictures.count > 1 { Row("Earlier pictures", "\(s.pictures.count - 1)") { sheet = .earlier } }
-                if p.kind == .clip { Row("Which part", "From \(Say.clock(s.clipStart))") { sheet = .trim } }
-                Row("Movement", s.move.kind.name) { sheet = .move }.accessibilityIdentifier("movement")
-                Row("Framing", s.frame.whole ? "Whole picture" : s.frame.at == nil && s.frame.zoom == 1 ? "Faces first" : "Set by you") { sheet = .frame }.accessibilityIdentifier("framing")
-                Row("Colors", s.look?.name ?? "Like the film") { sheet = .look }
+                if p.kind == .clip { Row("Which moment", "From \(Say.clock(s.clipStart))") { sheet = .trim } }
+                Row("How it moves", s.move.kind.name) { sheet = .move }.accessibilityIdentifier("movement")
+                Row("Which part shows", s.frame.whole ? "All of it" : s.frame.at == nil && s.frame.zoom == 1 ? "Chosen for you" : "Set by you") { sheet = .frame }.accessibilityIdentifier("framing")
             }
-            if studio.painter != nil { Row(s.picture == nil ? "Have a picture made" : "Have it made or moving", makes) { sheet = .make }.accessibilityIdentifier("have-made") }
             Row("Words on the picture", s.text?.text ?? "None") { sheet = .text }.accessibilityIdentifier("screen-words")
-            Row("Sound", SoundSheet.name(s)) { sheet = .sound }
-            if i > 0 { Row("How it begins", (s.join ?? film.join).name) { sheet = .join } }
-            Row("Who and where", who) { sheet = .people }
+            if studio.painter != nil { Row(s.picture == nil ? "Let AI make a picture" : "Let AI change or move it", makes) { sheet = .make }.accessibilityIdentifier("have-made") }
+            More(title: "More choices", detail: "Colors, sound, people", open: $more) {
+                if s.picture != nil { Row("Colors", s.look?.name ?? "Like the film") { sheet = .look } }
+                Row("Background sound", SoundSheet.name(s)) { sheet = .sound }
+                if i > 0 { Row("How it starts", (s.join ?? film.join).name) { sheet = .join } }
+                Row("People and place", who) { sheet = .people }.accessibilityIdentifier("who-where")
+            }
         }
     }
     var makes: String? { guard let w = s.wanted else { return nil }; return w.picture ? "Waiting" : w.moving ? "Waiting" : nil }
-    var who: String { let n = studio.people.filter { s.people.contains($0.id) }.map(\.name) + studio.places.filter { $0.id == s.place }.map(\.name); return n.isEmpty ? "Nobody yet" : n.joined(separator: ", ") }
+    var who: String { let n = studio.people.filter { s.people.contains($0.id) }.map(\.name) + studio.places.filter { $0.id == s.place }.map(\.name); return n.isEmpty ? "Not set" : n.joined(separator: ", ") }
 
     func step(_ d: Int, _ icon: String, _ say: String) -> some View {
         Button { saveWords(); let n = i + d; guard film.scenes.indices.contains(n) else { return }; start = film.scenes[n].id; length = nil; refresh() } label: { Icon(icon, 15).frame(width: 40, height: 44) }.buttonStyle(Bare()).disabled(!film.scenes.indices.contains(i + d)).opacity(film.scenes.indices.contains(i + d) ? 1 : 0.25).accessibilityLabel(say).accessibilityIdentifier(d > 0 ? "next-scene" : "scene-before")
@@ -247,10 +250,10 @@ struct FrameSheet: View {
             Section2("Closer"); Ruler(value: $scene.frame.zoom, range: 1...3, step: 0.02, ends: ("As taken", "Very close"), name: "Closer", say: { String(format: "%.1f times", $0) }) { put() }.disabled(scene.frame.whole).opacity(scene.frame.whole ? 0.35 : 1)
             Switch("Show the whole picture", "With soft edges where it doesn’t reach", on: Binding(get: { scene.frame.whole }, set: { scene.frame.whole = $0; put() }))
             Switch("Mirror it", on: Binding(get: { scene.frame.flipped }, set: { scene.frame.flipped = $0; put() }))
-            if scene.frame != Frame() { Button("Back to faces first") { scene.frame = Frame(); put() }.buttonStyle(Words(color: .quiet)).padding(.top, 6) }
+            if scene.frame != Frame() { Button("Let Stillway choose") { scene.frame = Frame(); put() }.buttonStyle(Words(color: .quiet)).padding(.top, 6) }
         }
     }
-    func put() { let f = scene.frame, id = scene.id; studio.change(film.id, "Change the framing of \(scene.name)") { $0[id]?.frame = f } }
+    func put() { let f = scene.frame, id = scene.id; studio.change(film.id, "Change what shows in \(scene.name)") { $0[id]?.frame = f } }
 }
 struct Thirds: SwiftUI.Shape { func path(in r: CGRect) -> Path { var p = Path(); for k in [1.0 / 3, 2.0 / 3] { p.move(to: .init(x: r.width * k, y: 0)); p.addLine(to: .init(x: r.width * k, y: r.height)); p.move(to: .init(x: 0, y: r.height * k)); p.addLine(to: .init(x: r.width, y: r.height * k)) }; return p } }
 
@@ -260,7 +263,7 @@ struct TrimSheet: View {
     var whole: Double { scene.picture?.clipLength ?? 1 }
     var shown: Double { Timing.length(of: scene, pace: film.narrator.pace) }
     var body: some View {
-        Sheet("Which part of the clip?", "It shows \(Say.length(shown * scene.speed)) of \(Say.length(whole)).") {
+        Sheet("Which moment of the video?", "It shows \(Say.length(shown * scene.speed)) of \(Say.length(whole)).") {
             Living(scene: { var s = scene; s.move = Move(.still); return s }(), film: film).aspectRatio(max(film.shape.ratio, 1), contentMode: .fit).frame(maxHeight: 260).frame(maxWidth: .infinity)
             Section2("Start at \(Say.clock(scene.clipStart))")
             Ruler(value: $scene.clipStart, range: 0...max(0.2, whole - 1), step: 0.1, ends: ("0:00", Say.clock(whole)), name: "Start", say: Say.clock) { put() }
@@ -269,7 +272,7 @@ struct TrimSheet: View {
             Switch("Keep its own sound", scene.hasWords ? "Quietly, under the voice" : nil, on: Binding(get: { scene.keepsClipSound }, set: { scene.keepsClipSound = $0; put() }))
         }
     }
-    func put() { let x = scene; studio.change(film.id, "Change the part of \(scene.name)") { $0[x.id]?.clipStart = x.clipStart; $0[x.id]?.speed = x.speed; $0[x.id]?.keepsClipSound = x.keepsClipSound } }
+    func put() { let x = scene; studio.change(film.id, "Change the moment in \(scene.name)") { $0[x.id]?.clipStart = x.clipStart; $0[x.id]?.speed = x.speed; $0[x.id]?.keepsClipSound = x.keepsClipSound } }
 }
 
 struct TextSheet: View {
@@ -365,7 +368,7 @@ struct JoinSheet: View {
     let film: Film; let scene: Scene
     var now: Scene { studio[film.id]?[scene.id] ?? scene }
     var body: some View {
-        Sheet("How does it begin?") {
+        Sheet("How does it start?") {
             ForEach(Join.allCases) { j in
                 Button { let id = scene.id; studio.change(film.id, "Change how \(scene.name) begins") { $0[id]?.join = j }; UISelectionFeedbackGenerator().selectionChanged() } label: {
                     HStack(spacing: 18) { JoinMark(film: film, scene: scene, join: j).frame(width: 118, height: 44); Text(j.name).font((now.join ?? film.join) == j ? .strong : .body2).foregroundStyle(Color.ink); Spacer(); Dot(.here).opacity((now.join ?? film.join) == j ? 1 : 0) }.padding(.vertical, 9).hair().contentShape(Rectangle())
@@ -403,17 +406,19 @@ struct JoinMark: View {
 
 struct WhoSheet: View {
     @Environment(Studio.self) private var studio
-    let film: Film; let scene: Scene
+    @Environment(\.dismiss) private var dismiss
+    let film: Film; let scene: Scene; var everyone: (() -> Void)?
     @State private var new: CardKind?
     var now: Scene { studio[film.id]?[scene.id] ?? scene }
     var body: some View {
-        Sheet("Who and where?", "Then you can say “make the scenes with \(studio.people.first?.name ?? "Priya") warmer”.") {
+        Sheet("Who is in it, and where?", "Later you can ask for “the scenes with \(studio.people.first?.name ?? "Priya")” by name.") {
             Section2("People")
             ForEach(studio.people) { p in Pick(p.name, on: now.people.contains(p.id)) { let id = scene.id; studio.change(film.id, "Change who is in \(scene.name)") { f in if let k = f[id]?.people.firstIndex(of: p.id) { f[id]?.people.remove(at: k) } else { f[id]?.people.append(p.id) } } } }
             Row("Add a person") { new = .person }
             Section2("Place")
             ForEach(studio.places) { p in Pick(p.name, on: now.place == p.id) { let id = scene.id, to = now.place == p.id ? nil : p.id; studio.change(film.id, "Change where \(scene.name) is") { $0[id]?.place = to } } }
             Row("Add a place") { new = .place }
+            if let everyone { Button("See everyone you’ve added") { dismiss(); everyone() }.buttonStyle(Words(color: .quiet)).padding(.top, 8).accessibilityIdentifier("see-everyone") }
         }.sheet(item: $new) { k in NameSheet(title: k == .person ? "Who is it?" : "Which place?", text: "") { n in
             let id = scene.id
             if k == .person { let p = Person(name: n); studio.people.append(p); studio.change(film.id, "Change who is in \(scene.name)") { $0[id]?.people.append(p.id) } } else { let p = Place(name: n); studio.places.append(p); studio.change(film.id, "Change where \(scene.name) is") { $0[id]?.place = p.id } }

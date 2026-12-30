@@ -37,7 +37,7 @@ done
 if [[ -z "$only" || "$only" == *large* ]]; then
   xcrun simctl ui "$sim" appearance light; xcrun simctl ui "$sim" content_size accessibility-medium
   while IFS='|' read -r name wait args; do
-    name=$(xargs <<< "$name"); [[ "$name" =~ ^(01|03|04|07|08|11|13|25|40|56)- ]] || continue
+    name=$(xargs <<< "$name"); [[ "$name" =~ ^(01|03|04|07|11|13|14|16|18|19|28|55)- ]] || continue
     [[ -n "$only" && ! "large-$name" =~ $only ]] && continue
     eval "open $args"; sleep $((wait)); xcrun simctl io "$sim" screenshot "$out/large-$name.png" > /dev/null 2>&1 || true
   done < "$here/scripts/screens.txt"

@@ -83,14 +83,16 @@ struct Rays: View, Animatable {
 struct Cone: View, Animatable {
     let slope: CGFloat, warm: CGFloat
     var on: CGFloat
+    /// Where the lamp is, from the left edge (0) to the right (1). The light always reaches both sides.
+    var at: CGFloat = 0.5
     var animatableData: CGFloat { get { on } set { on = newValue } }
     var body: some View {
         Canvas { c, s in
-            let x = s.width / 2, h = s.height
-            var w = Path(); w.move(to: .init(x: x, y: 0)); w.addLine(to: .init(x: x - slope * warm, y: warm)); w.addLine(to: .init(x: x + slope * warm, y: warm)); w.closeSubpath()
+            let x = s.width * at, h = s.height, l0 = slope * 2 * at, r0 = slope * 2 * (1 - at)
+            var w = Path(); w.move(to: .init(x: x, y: 0)); w.addLine(to: .init(x: x - l0 * warm, y: warm)); w.addLine(to: .init(x: x + r0 * warm, y: warm)); w.closeSubpath()
             c.fill(w, with: .linearGradient(Gradient(colors: [.change.opacity(0.42 * on), .change.opacity(0.08 * on)]), startPoint: .init(x: x, y: 0), endPoint: .init(x: x, y: warm)))
-            for k in [-1.0, 1.0] {
-                var l = Path(); l.move(to: .init(x: x, y: 0)); l.addLine(to: .init(x: x + k * slope * h, y: h))
+            for k in [-l0, r0] {
+                var l = Path(); l.move(to: .init(x: x, y: 0)); l.addLine(to: .init(x: x + k * h, y: h))
                 c.stroke(l, with: .color(.line), lineWidth: 1)
                 c.stroke(l, with: .linearGradient(Gradient(stops: [.init(color: .change.opacity(on), location: 0), .init(color: .change.opacity(on), location: 0.3), .init(color: .change.opacity(0), location: 0.75)]), startPoint: .init(x: x, y: 0), endPoint: .init(x: x, y: h)), lineWidth: 1)
             }

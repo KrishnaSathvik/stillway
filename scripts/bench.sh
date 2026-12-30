@@ -21,7 +21,7 @@ round)
   for d in given shots; do [ -n "$(ls $d 2>/dev/null)" ] && scripts/hand.sh $d "HANDED $d" && rm -rf $d; done
   for i in $(seq 330); do
     git fetch -q origin "$BRANCH" 2>/dev/null; 
-    if [ "${LANE:-main}" = tests ]; then mine='\[tests\]|\[stop all\]'; else mine='\[bench\]|\[build\]|\[pictures\]|\[release\]|\[film\]|\[tests here\]|\[stop\]|\[stop all\]'; fi
+    if [ "${LANE:-main}" = tests ]; then mine='\[tests\]|\[ways|\[stop all\]'; else mine='\[bench\]|\[build\]|\[pictures\]|\[release\]|\[film\]|\[tests here\]|\[ways here|\[stop\]|\[stop all\]'; fi
     # The newest commit that's meant for this Mac and that it hasn't done.
     new=$(git log -12 --format='%H %s' FETCH_HEAD | grep -E "$mine" | head -1 | cut -d' ' -f1); [ -n "$new" ] && message=$(git log -1 --format=%B $new) && ! grep -q "$new" .git/built && break
     [ $i = 330 ] && { echo "Nobody needs this Mac any more."; touch .git/over; exit 0; }
@@ -37,6 +37,10 @@ round)
   { echo "It builds."; grep -E "(Stillway|Packages)/.*warning:" build.log | sed "s#$PWD/##g" | sort -u | cut -c1-240 | head -25; } | note "Round $2 ${new:0:7} BUILT"
   if [[ "$message" == *"[tests"* ]]; then
     rm -rf shots; for part in films walks services; do scripts/tests.sh $part > tests-$part.txt 2>&1; tail -60 tests-$part.txt | cut -c1-420 | note "Round $2 TESTS $part"; cat tests-$part.txt; done; hand shots | note "Round $2 FILES"
+  fi
+  # [ways light small]: the journeys, on those phones and looks.
+  w=$(sed -nE 's/.*\[ways( here)? ?([^]]*)\].*/\2/p' <<< "$message" | head -1); if [[ "$message" == *"[ways"* ]]; then
+    for l in ${w:-light small dark small-dark}; do rm -rf shots; scripts/tests.sh ways $l > tests-ways.txt 2>&1; tail -110 tests-ways.txt | cut -c1-300 | note "Round $2 WAYS $l"; done
   fi
   if [[ "$message" == *"[pictures]"* ]]; then rm -rf shots; scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/Stillway.app shots "$SIM" > shots-out.txt 2>&1; tail -25 shots-out.txt | cut -c1-900 | note "Round $2 PICTURES"; cat shots-out.txt; small shots; hand shots | note "Round $2 FILES"; fi
   if [[ "$message" == *"[film]"* ]]; then

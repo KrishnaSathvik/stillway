@@ -11,22 +11,23 @@ struct AllFilms: View {
     enum Show: String, CaseIterable, Identifiable { case all = "All", going = "Not finished", ready = "Ready", starred = "Starred"; var id: Self { self } }
     var films: [Film] { studio.live.filter { switch show { case .all: true; case .going: $0.stage == .plan; case .ready: $0.stage == .made; case .starred: $0.starred } } }
     var body: some View {
-        Page("All films") {
+        Page("Your films") {
             VStack(alignment: .leading, spacing: 0) {
                 Headline(one: Say.count(studio.live.count, "film") + ".", two: "The newest first.", size: .big).padding(.top, 8)
-                ScrollView(.horizontal) {
+                if studio.live.count > 3 { ScrollView(.horizontal) {
                     HStack(spacing: 22) { ForEach(Show.allCases) { s in Button { show = s } label: { VStack(spacing: 5) { Text(s.rawValue).font(show == s ? .strong : .body2).foregroundStyle(show == s ? Color.ink : Color.quiet); Dot(.here, 5).opacity(show == s ? 1 : 0) }.frame(minHeight: 48) }.buttonStyle(Bare()).accessibilityAddTraits(show == s ? .isSelected : []) } }
-                }.scrollIndicators(.hidden).padding(.top, 10)
+                }.scrollIndicators(.hidden).padding(.top, 10) } else { Color.clear.frame(height: 12) }
                 if films.isEmpty { Nothing(one: show == .starred ? "No stars yet." : "Nothing here.", two: show == .starred ? "Hold a film to star it." : show == .going ? "Every film is finished." : "Films you’ve made show up here.") }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], alignment: .leading, spacing: 24) { ForEach(films) { FilmTile(film: $0) } }.padding(.top, 8)
                 if show == .all {
-                    Section2("Series").padding(.top, 10)
+                    Section2("Series: films that belong together").padding(.top, 10)
                     ForEach(studio.series) { s in Row(s.name, Say.count(studio.live.filter { $0.series == s.id }.count, "film")) { studio.go(.series(s.id)) } }
                     Row("Start a series") { naming = true }.accessibilityIdentifier("new-series")
                     if !studio.trashed.isEmpty { Row("Trash", Say.count(studio.trashed.count, "film")) { studio.go(.trash) }.padding(.top, 26).accessibilityIdentifier("trash") }
                 }
             }.sides()
-        }.sheet(isPresented: $naming) { NameSheet(title: "What’s the series called?", text: "", hint: "Amma’s recipes") { let s = Series(name: $0); studio.series.append(s); studio.go(.series(s.id)) } }
+        } trail: { Button { studio.go(.search) } label: { Icon("magnifyingglass", 17).frame(width: 44, height: 44) }.buttonStyle(Bare()).accessibilityLabel("Search").accessibilityIdentifier("search").padding(.trailing, -12) }
+        .sheet(isPresented: $naming) { NameSheet(title: "What’s the series called?", text: "", hint: "Amma’s recipes") { let s = Series(name: $0); studio.series.append(s); studio.go(.series(s.id)) } }
     }
 }
 
@@ -36,7 +37,7 @@ struct FilmTile: View {
     let film: Film
     @State private var naming = false
     var body: some View {
-        Button { studio.go(film.stage == .made ? .film(film.id) : .plan(film.id)) } label: {
+        Button { studio.open(film) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Cover(film: film).aspectRatio(1.18, contentMode: .fit).overlay(alignment: .topTrailing) { if film.starred { Icon("star.fill", 12).foregroundStyle(.white).shadow(radius: 3).padding(9) } }
                 VStack(alignment: .leading, spacing: 2) {
@@ -73,11 +74,11 @@ struct SeriesScreen: View {
                     Headline(one: s.name + ".", two: films.isEmpty ? "No films yet." : Say.count(films.count, "film") + " so far.", size: .big).padding(.top, 8)
                     if !s.about.isEmpty { Text(s.about).font(.body2).foregroundStyle(Color.quiet).padding(.top, 10) }
                     VStack(spacing: 0) { ForEach(films) { f in
-                        Button { studio.go(f.stage == .made ? .film(f.id) : .plan(f.id)) } label: {
+                        Button { studio.open(f) } label: {
                             HStack(spacing: 16) { Cover(film: f, corner: 5).frame(width: 104, height: 66); VStack(alignment: .leading, spacing: 2) { if let e = f.episode { Text("Part \(e)").font(.tiny).foregroundStyle(Color.quiet) }; Text(f.title).font(.strong).lineLimit(2).multilineTextAlignment(.leading); HStack(spacing: 6) { Dot(f.stage == .made ? .done : .change, 5); Text(f.stage == .made ? Say.length(Timing(f).length) : "Not finished").font(.small).foregroundStyle(Color.quiet) } }; Spacer() }.foregroundStyle(Color.ink).padding(.vertical, 13).hair().contentShape(Rectangle())
                         }.buttonStyle(Bare())
                     } }.padding(.top, 12)
-                    if films.isEmpty { Aside("Put films in this series by holding them in All films, or start the first one here.").padding(.top, 4) }
+                    if films.isEmpty { Aside("Put films in this series by holding them in Your films, or start the first one here.").padding(.top, 4) }
                 }.sides()
             } trail: {
                 Menu { Button("Name and description") { naming = true }; Button("Delete the series", role: .destructive) { asking = true } } label: { Icon("ellipsis", 18).frame(width: 44, height: 44) }.accessibilityLabel("More")
@@ -97,12 +98,12 @@ struct NextSheet: View {
     var body: some View {
         Sheet("What happens in this one?", last == nil ? nil : "It gets the same voice, music, colors and shape.") {
             WriteBox(text: $text, hint: "Amma makes her mango pickle", lines: 2...5).accessibilityIdentifier("next-idea")
-            Button(writing ? "Writing the plan" : "See the plan") { go() }.buttonStyle(Lamp(wide: true)).disabled(text.trimmed.isEmpty || writing).padding(.top, 18).accessibilityIdentifier("next-plan")
+            Button(writing ? "Writing the story" : "See the scenes") { go() }.buttonStyle(Lamp(wide: true)).disabled(text.trimmed.isEmpty || writing).padding(.top, 18).accessibilityIdentifier("next-plan")
         }
     }
     func go() {
         writing = true
-        let idea = text.trimmed + (series.about.isEmpty ? "" : " (\(series.about))"), wish = PlanMaker.Wish(length: last.map { Timing($0).length.rounded() } ?? 60, shape: last?.shape ?? studio.prefs.shape)
+        let idea = text.trimmed + (series.about.isEmpty ? "" : " (\(series.about))"), wish = PlanMaker.Wish(length: last.map { Timing($0).length.rounded() } ?? 60, shape: last?.shape ?? .wide)
         Task {
             var f: Film
             if Author.isHere, let w = try? await Author.film(idea: idea, wish: wish) { f = w } else { f = PlanMaker.film(idea: text.trimmed, wish: wish) }
@@ -158,9 +159,9 @@ struct SearchScreen: View {
     @FocusState private var on: Bool
     var hits: [Finder.Hit] { Finder.search(text, films: studio.live) }
     var body: some View {
-        ScrollView {
+        Page("Search") {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: "Find a moment.", two: "A film, a name, a word you remember.").padding(.top, 34)
+                Headline(one: "Find a moment.", two: "A film, a name, a word you remember.", size: .big).padding(.top, 8)
                 HStack(spacing: 10) {
                     Icon("magnifyingglass", 17).foregroundStyle(Color.quiet)
                     TextField("", text: $text, prompt: Text("Snow").foregroundStyle(Color.faint)).font(.lead).tracking(-0.3).tint(.change).focused($on).submitLabel(.search).autocorrectionDisabled().accessibilityLabel("Search").accessibilityIdentifier("search-field")
@@ -170,7 +171,7 @@ struct SearchScreen: View {
                 else if hits.isEmpty { Nothing(one: "Nothing with “\(text.trimmed)”.", two: "Try one word instead of several.") }
                 else {
                     VStack(spacing: 0) { ForEach(hits.prefix(60)) { h in
-                        Button { if let s = h.scene { studio.go(.scene(h.film.id, s.id)) } else { studio.go(h.film.stage == .made ? .film(h.film.id) : .plan(h.film.id)) } } label: {
+                        Button { if let s = h.scene { studio.go(.scene(h.film.id, s.id)) } else { studio.open(h.film) } } label: {
                             HStack(alignment: .top, spacing: 14) {
                                 Group { if let s = h.scene { SceneCard(scene: s, film: h.film, most: 300, corner: 5, plus: false) } else { Cover(film: h.film, corner: 5) } }.frame(width: 84, height: 56)
                                 VStack(alignment: .leading, spacing: 2) {
@@ -183,8 +184,8 @@ struct SearchScreen: View {
                         }.buttonStyle(Bare())
                     } }.padding(.top, 8)
                 }
-            }.sides().padding(.bottom, 30)
-        }.scrollDismissesKeyboard(.immediately).background(Color.paper).onAppear { if text.isEmpty { text = Demo.searched } }
+            }.sides()
+        }.onAppear { if text.isEmpty { text = Demo.searched } }
     }
     /// A long line starts a little before the word you looked for.
     func around(_ s: String) -> String {
@@ -204,35 +205,34 @@ struct SearchScreen: View {
 
 enum CardKind: String, Identifiable { case person, place; var id: Self { self } }
 
-/// The people, or the places, that come back from film to film.
+/// The people and places that come back from film to film.
 struct Cards: View {
     @Environment(Studio.self) private var studio
-    let kind: CardKind
-    @State private var naming = false
-    struct Item: Identifiable { let id: UUID, name: String, about: String, photo: String? }
-    var items: [Item] { kind == .person ? studio.people.map { .init(id: $0.id, name: $0.name, about: $0.about, photo: $0.photos.first) } : studio.places.map { .init(id: $0.id, name: $0.name, about: $0.about, photo: $0.photos.first) } }
+    @State private var naming: CardKind?
     var body: some View {
-        ScrollView {
+        Page("People and places") {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: kind == .person ? "The people in your films." : "Where it all happens.", two: kind == .person ? "Name them once." : "Name a place once.").padding(.top, 34)
-                if items.isEmpty { Aside(kind == .person ? "Add someone, then say who is in a scene. After that you can write “make the scenes with Amma warmer”." : "Add a place, then say which scenes happen there. After that you can change all of them at once.").padding(.top, 14) }
-                VStack(spacing: 0) { ForEach(items) { p in
-                    Button { studio.go(kind == .person ? .person(p.id) : .place(p.id)) } label: {
-                        HStack(spacing: 16) {
-                            CardPhoto(name: p.photo, kind: kind, id: p.id).frame(width: kind == .person ? 64 : 96, height: 64)
-                            VStack(alignment: .leading, spacing: 2) { Text(p.name).font(.lead).tracking(-0.3).foregroundStyle(Color.ink); Text(p.about.isEmpty ? CardScreen.where(kind, p.id, studio) : p.about).font(.small).foregroundStyle(Color.quiet).lineLimit(2).multilineTextAlignment(.leading) }
-                            Spacer(minLength: 0)
-                        }.padding(.vertical, 13).hair().contentShape(Rectangle())
-                    }.buttonStyle(Bare()).accessibilityIdentifier("card-\(p.name)")
-                } }.padding(.top, 14)
-                Button(kind == .person ? "Add a person" : "Add a place") { naming = true }.buttonStyle(Lamp()).padding(.top, 26).accessibilityIdentifier("add-card")
-            }.sides().padding(.bottom, 30)
-        }.background(Color.paper).id(kind)
-        .sheet(isPresented: $naming) {
-            NameSheet(title: kind == .person ? "Who is it?" : "Which place?", text: "", hint: kind == .person ? "Amma" : "The old kitchen") { n in
-                if kind == .person { let p = Person(name: n); studio.people.append(p); studio.go(.person(p.id)) } else { let p = Place(name: n); studio.places.append(p); studio.go(.place(p.id)) }
+                Headline(one: "Who and where.", two: "Name them once, use them in any film.", size: .big).padding(.top, 8)
+                Aside("Then you can write “make the scenes with \(studio.people.first?.name ?? "Amma") warmer”.").padding(.top, 12)
+                Section2("People"); ForEach(studio.people) { row(.person, $0.id, $0.name, $0.about, $0.photos.first) }
+                Row("Add a person") { naming = .person }.accessibilityIdentifier("add-person")
+                Section2("Places"); ForEach(studio.places) { row(.place, $0.id, $0.name, $0.about, $0.photos.first) }
+                Row("Add a place") { naming = .place }.accessibilityIdentifier("add-place")
+            }.sides()
+        }.sheet(item: $naming) { k in
+            NameSheet(title: k == .person ? "Who is it?" : "Which place?", text: "", hint: k == .person ? "Amma" : "The old kitchen") { n in
+                if k == .person { let p = Person(name: n); studio.people.append(p); studio.go(.person(p.id)) } else { let p = Place(name: n); studio.places.append(p); studio.go(.place(p.id)) }
             }
         }
+    }
+    func row(_ kind: CardKind, _ id: UUID, _ name: String, _ about: String, _ photo: String?) -> some View {
+        Button { studio.go(kind == .person ? .person(id) : .place(id)) } label: {
+            HStack(spacing: 16) {
+                CardPhoto(name: photo, kind: kind, id: id).frame(width: kind == .person ? 64 : 96, height: 64)
+                VStack(alignment: .leading, spacing: 2) { Text(name).font(.lead).tracking(-0.3).foregroundStyle(Color.ink); Text(about.isEmpty ? CardScreen.where(kind, id, studio) : about).font(.small).foregroundStyle(Color.quiet).lineLimit(2).multilineTextAlignment(.leading) }
+                Spacer(minLength: 0)
+            }.padding(.vertical, 13).hair().contentShape(Rectangle())
+        }.buttonStyle(Bare()).accessibilityIdentifier("card-\(name)")
     }
 }
 /// Their own photo, or one from a scene they're in.
@@ -273,13 +273,13 @@ struct CardScreen: View {
                             Button { picking = true } label: { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line, lineWidth: 1).overlay { VStack(spacing: 7) { Icon("plus", 18, .light); Text(photos.isEmpty ? "Add photos" : "Add more").font(.small) }.foregroundStyle(Color.quiet) }.frame(width: photos.isEmpty ? 170 : 118, height: 150) }.buttonStyle(Bare()).accessibilityIdentifier("card-photos")
                         }.sides()
                     }.scrollIndicators(.hidden).padding(.horizontal, -20).padding(.top, 20)
-                    Aside(photos.isEmpty ? "Photos are only used if a service makes pictures for you, so \(kind == .person ? "they look like themselves" : "it stays the same place"). You’re asked before any photo is sent." : "Hold a photo to take it out.").padding(.top, 12)
+                    Aside(photos.isEmpty ? "Photos are only for AI pictures, so \(kind == .person ? "they look like themselves" : "it stays the same place"). You’re asked before any photo is sent." : "Hold a photo to take it out.").padding(.top, 12)
                     let films = Self.in(kind, id, studio)
                     ForEach(films, id: \.0.id) { f, scenes in
                         Section2(f.title)
                         ForEach(scenes) { s in Button { studio.go(.scene(f.id, s.id)) } label: { HStack(spacing: 14) { SceneCard(scene: s, film: f, most: 260, corner: 4, plus: false).frame(width: 62, height: 42); Text(s.name).font(.body2).foregroundStyle(Color.ink); Spacer(); Icon("chevron.right", 12, .medium).foregroundStyle(Color.faint) }.padding(.vertical, 9).hair().contentShape(Rectangle()) }.buttonStyle(Bare()) }
                     }
-                    if films.isEmpty { Aside("To put \(name) in a scene, open the scene and choose Who and where.").padding(.top, 22) }
+                    if films.isEmpty { Aside("To put \(name) in a scene, open the scene, then More choices, then People and place.").padding(.top, 22) }
                 }.sides()
             } trail: {
                 Menu { Button("Name and description") { naming = true }; Button("Delete \(name)", role: .destructive) { asking = true } } label: { Icon("ellipsis", 18).frame(width: 44, height: 44) }.accessibilityLabel("More").accessibilityIdentifier("more")

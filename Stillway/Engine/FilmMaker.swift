@@ -187,8 +187,8 @@ enum FilmMaker {
     enum Quality: String, CaseIterable, Identifiable, Codable {
         case small, good, best
         var id: String { rawValue }
-        var name: String { switch self { case .small: "Small"; case .good: "Good"; case .best: "Best" } }
-        var about: String { switch self { case .small: "Quick to send"; case .good: "Right for almost everything"; case .best: "For a big TV. Takes longer." } }
+        var name: String { switch self { case .small: "Small file"; case .good: "Good"; case .best: "Best" } }
+        var about: String { switch self { case .small: "Quick to send"; case .good: "Right for almost everything"; case .best: "For a big TV. Takes longer and needs more space." } }
         var short: Double { switch self { case .small: 720; case .good: 1080; case .best: 2160 } }
         /// Megabytes for a minute, roughly.
         var perMinute: Double { switch self { case .small: 30; case .good: 75; case .best: 260 } }

@@ -1,11 +1,19 @@
 #!/bin/bash
-# One part of the tests on one simulator: films (the film maker), walks (through the app) or services (against the stand-in).
+# One part of the tests on one simulator: films (the film maker), walks (through the app), services (against the stand-in)
+# or ways (the journeys of a new person; the second word says which phone and look: light, dark, small, small-dark).
 part=${1:-films}; each=300; app=build/Build/Products/Debug-iphonesimulator/Stillway.app; id=com.krishnasathvik.stillway
-case $part in films) only=StillwayTests; most=3300; each=900;; walks) only=StillwayUITests/WalkTests; most=1500;; services) only=StillwayUITests/ServiceWalkTests; most=700;; smooth) only='StillwayTests/FilmTests/theExampleSmooth()'; most=3000; each=2900; export TEST_RUNNER_SMOOTH=1;; esac
+case $part in films) only=StillwayTests; most=3300; each=900;; walks) only=StillwayUITests/WalkTests; most=1500;; ways) only=StillwayUITests/JourneyTests; most=2700; each=600;; services) only=StillwayUITests/ServiceWalkTests; most=700;; smooth) only='StillwayTests/FilmTests/theExampleSmooth()'; most=3000; each=2900; export TEST_RUNNER_SMOOTH=1;; esac
 said=$(sed -nE 's/.*\[only ([^]]+)\].*/\1/p' <<< "${MESSAGE:-}" | head -1); [ -n "$said" ] && { [[ "$said" == "$only"* ]] && only=$said || { echo "Not asked for."; exit 0; }; }
 plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' $app/Info.plist
 python3 scripts/standin.py 8787 > standin.log 2>&1 & stand=$!; trap 'kill $stand 2>/dev/null' EXIT
-xcrun simctl bootstatus "$SIM" -b > /dev/null
+look=${2:-light}; [[ "$look" == small* ]] && SIM=$SMALL
+xcrun simctl boot "$SIM" 2>/dev/null; xcrun simctl bootstatus "$SIM" -b > /dev/null
+if [ $part = ways ]; then
+  [[ "$look" == *dark ]] && c=dark || c=light; xcrun simctl ui "$SIM" appearance $c
+  xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName "" || true
+  [ -f .git/photos-$SIM ] || { xcrun simctl addmedia "$SIM" Demo/geyser.jpg Demo/lake.jpg Stillway/Resources/Example/scene-{01,02,11,12,06,05,07,08,09}.jpg && touch .git/photos-$SIM; sleep 4; }
+  export TEST_RUNNER_SNAPS=$PWD/ways-$look TEST_RUNNER_LOOK=$look
+fi
 xcrun simctl spawn "$SIM" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || true # no keyboard lesson in the way
 mkdir -p shots; rm -rf result
 [ "$part" = smooth ] && [ -d given ] && { ls given | wc -l; scripts/hand.sh given "HANDED given"; }
@@ -15,5 +23,6 @@ if kill -0 $run 2>/dev/null; then echo "Still going after $most seconds, so it w
 grep -E "Test Case.*(passed|failed)|✔|✘|error:|Executed|Fatal" tests.log | cut -c1-600 | tail -60
 python3 scripts/crash.py
 film=$(sed -nE 's/^FILM (.*)$/\1/p' tests.log | tail -1); [ -n "$film" ] && [ -f "$film" ] && cp "$film" shots/example.mp4
-cp tests.log shots/tests-$part.txt
+cp tests.log shots/tests-$part${2:+-$2}.txt; grep -A60 "^STUCK" tests.log | cut -c1-260 | head -${STUCK:-90}
+if [ $part = ways ] && [ -d ways-$look ]; then for f in ways-$look/*.png; do sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done; scripts/hand.sh ways-$look "HANDED ways-$look"; rm -rf ways-$look; fi
 exit $ok

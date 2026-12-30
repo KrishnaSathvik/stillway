@@ -40,6 +40,10 @@ public struct Film: Codable, Identifiable, Equatable, Sendable, Hashable {
     public var style: String?
     /// The film this one was cut from.
     public var cutFrom: UUID?
+    /// The person has told or read the story, or chose to go on without words.
+    public var told: Bool?
+    /// The person chose to show words where there's no photo.
+    public var wordsOnly: Bool?
 
     public init(title: String, idea: String = "", story: String = "", origin: Origin, scenes: [Scene] = []) {
         self.title = title; self.idea = idea; self.story = story; self.origin = origin; self.scenes = scenes
@@ -55,6 +59,45 @@ public struct Film: Codable, Identifiable, Equatable, Sendable, Hashable {
     public subscript(_ id: Scene.ID) -> Scene? {
         get { scenes.first { $0.id == id } }
         set { if let i = index(id) { if let newValue { scenes[i] = newValue } else { scenes.remove(at: i) } } }
+    }
+}
+
+/// What there is to do for a film, in the order that suits how it began.
+public enum Step: String, CaseIterable, Sendable, Identifiable {
+    case story, photos, film
+    public var id: Self { self }
+    public var name: String { switch self { case .story: "Story"; case .photos: "Photos"; case .film: "Film" } }
+}
+extension Film {
+    public var steps: [Step] { origin == .photos || origin == .clips ? [.photos, .story, .film] : [.story, .photos, .film] }
+    public func isDone(_ s: Step) -> Bool {
+        switch s {
+        case .story: keepsWords || told == true || stage == .made
+        case .photos: unfilled.isEmpty || wordsOnly == true && speaks || stage == .made
+        case .film: stage == .made
+        }
+    }
+    /// The one thing to do now.
+    public var next: Step { steps.first { !isDone($0) } ?? .film }
+    /// Scenes without a photo that nobody was asked to make either.
+    public var unfilled: [Scene] { scenes.filter { $0.picture == nil && $0.wanted?.picture != true } }
+    public var hasWords: Bool { scenes.contains(where: \.hasWords) }
+    /// Somebody can be heard: a voice reads the words, or it's a recording.
+    public var speaks: Bool { narrator.kind != .silent && scenes.contains { $0.hasWords || $0.spoken != nil } }
+
+    /// Puts words in a scene. The first words in a film without a voice bring one along, so they're heard.
+    public mutating func say(_ words: String, in id: Scene.ID) {
+        guard let i = index(id), scenes[i].words != words else { return }
+        if narrator.kind == .silent, !hasWords, !words.trimmed.isEmpty { narrator.kind = .phone(id: nil) }
+        scenes[i].words = words
+        if scenes[i].spoken?.made != "own" || words.isEmpty { scenes[i].spoken = nil }
+    }
+    /// Goes on with words alone. A scene with neither words nor a photo would be a black gap, so it goes. Says how many went.
+    public mutating func useWordsOnly() -> Int {
+        guard speaks else { return 0 }
+        let n = scenes.count; wordsOnly = true
+        scenes.removeAll { $0.picture == nil && $0.wanted?.picture != true && !$0.hasWords && $0.spoken == nil && $0.text == nil }
+        return n - scenes.count
     }
 }
 
@@ -267,7 +310,7 @@ public enum Look: String, Codable, CaseIterable, Sendable, Identifiable {
 public enum Join: String, Codable, CaseIterable, Sendable, Identifiable {
     case cut, blend, dark, light, slide
     public var id: String { rawValue }
-    public var name: String { switch self { case .cut: "Straight cut"; case .blend: "Melt together"; case .dark: "Through black"; case .light: "Through white"; case .slide: "Slide" } }
+    public var name: String { switch self { case .cut: "Switch at once"; case .blend: "Melt together"; case .dark: "Through black"; case .light: "Through white"; case .slide: "Slide" } }
     public var length: Double { switch self { case .cut: 0; case .blend: 0.7; case .dark, .light: 0.8; case .slide: 0.5 } }
 }
 

@@ -11,11 +11,12 @@ struct ScriptStart: View {
     @State private var files = false
     @State private var trouble = false
     @FocusState private var typing: Bool
-    var plan: Film { PlanMaker.film(script: text, wish: .init(shape: studio.prefs.shape)) }
+    var plan: Film { PlanMaker.film(script: text, wish: .init()) }
     var body: some View {
-        Page("From a script") {
+        Page("From a text") {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: "Put your script here.", two: "Every word stays yours.", size: .big).padding(.top, 8)
+                Steps(all: [.story, .photos, .film], now: .story)
+                Headline(one: "Put your text here.", two: "A voice reads it, word for word.", size: .big).padding(.top, 18)
                 WriteBox(text: $text, hint: "My grandfather opened the shop at six every morning…", lines: 8...18, font: .body2).focused($typing).padding(.top, 20).accessibilityIdentifier("script")
                 HStack(spacing: 22) {
                     PasteButton(payloadType: String.self) { s in if let x = s.first { text = x } }.labelStyle(.titleOnly).buttonBorderShape(.capsule).tint(.ink)
@@ -23,9 +24,9 @@ struct ScriptStart: View {
                     Spacer()
                     if !text.isEmpty { Button("Clear") { text = "" }.buttonStyle(Words(color: .quiet)) }
                 }.padding(.top, 10)
-                if !text.trimmed.isEmpty { let f = plan; Aside("\(Say.count(f.scenes.count, "scene")), \(Say.length(Timing(f).length)) when read aloud. Lines in [brackets] describe pictures and aren’t read.").padding(.top, 12) }
+                if !text.trimmed.isEmpty { let f = plan; Aside("\(Say.count(f.scenes.count, "scene")), \(Say.length(Timing(f).length)) when read aloud. Anything in [brackets] isn’t read. Use it to note which photo goes there.").padding(.top, 12) }
             }.sides()
-        } foot: { Button("See the plan") { typing = false; let f = plan; studio.add(f); studio.path = [.plan(f.id)] }.buttonStyle(Lamp(wide: true)).disabled(text.trimmed.count < 3).accessibilityIdentifier("see-plan") }
+        } foot: { Button("See the scenes") { typing = false; let f = plan; studio.add(f); studio.path = [.plan(f.id)] }.buttonStyle(Lamp(wide: true)).disabled(text.trimmed.count < 3).accessibilityIdentifier("see-plan") }
         .fileImporter(isPresented: $files, allowedContentTypes: [.plainText, .rtf, .pdf, .init(filenameExtension: "docx") ?? .data, .init(filenameExtension: "md") ?? .plainText]) { r in if case .success(let u) = r { if let t = TextIn.read(u) { text = t } else { trouble = true } } }
         .alert("That file couldn’t be read.", isPresented: $trouble) { Button("OK") {} } message: { Text("Text, PDF and Word files work. You can also copy the words and paste them here.") }
     }
@@ -79,17 +80,18 @@ struct PicturesStart: View {
     @State private var none = false
     @State private var files = false
     var body: some View {
-        Page(clips ? "From clips" : "From photos") {
+        Page(clips ? "From videos" : "From photos") {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: clips ? "Pick your clips." : "Pick your photos.", two: clips ? "Stillway finds the best part of each." : "The order you tap is the order they play.", size: .big).padding(.top, 8)
-                Aside(clips ? "Long clips are cut to their liveliest moment. You can choose another part later, and nothing changes in your Photos." : "From 3 to about 60 works well. You only share the ones you pick. The rest of your library stays closed to Stillway.").padding(.top, 14)
+                Steps(all: [.photos, .story, .film], now: .photos)
+                Headline(one: clips ? "Pick your videos." : "Pick your photos.", two: bringing != nil ? "Bringing them in." : clips ? "Stillway finds the best moment in each." : "Five to twenty make a good film.", size: .big).padding(.top, 18)
+                Aside(clips ? "You can choose another moment later. Nothing changes in your Photos." : "Videos work too. Stillway only sees the ones you pick.").padding(.top, 14)
             }.sides()
         } foot: {
             VStack(spacing: 0) {
                 Button { picking = true } label: { fan }.buttonStyle(Bare()).accessibilityHidden(true).disabled(bringing != nil)
                 if let b = bringing { Button {} label: { HStack(spacing: 10) { ProgressView().tint(.quiet); Text("\(b.0) of \(b.1)") } }.buttonStyle(Lamp(wide: true)).disabled(true) }
-                else { Button(clips ? "Choose clips" : "Choose photos") { picking = true }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("choose") }
-                Button("From Files instead") { files = true }.buttonStyle(Words(color: .quiet)).disabled(bringing != nil).padding(.top, 2)
+                else { Button(clips ? "Choose videos" : "Choose photos") { picking = true }.buttonStyle(Lamp(wide: true)).accessibilityIdentifier("choose") }
+                Button("Choose from Files") { files = true }.buttonStyle(Words(color: .quiet)).disabled(bringing != nil).padding(.top, 2)
             }
         }
         .photosPicker(isPresented: $picking, selection: $items, maxSelectionCount: clips ? 30 : 100, selectionBehavior: .ordered, matching: clips ? .videos : .any(of: [.images, .videos]))
@@ -97,6 +99,7 @@ struct PicturesStart: View {
         .fileImporter(isPresented: $files, allowedContentTypes: clips ? [.movie] : [.image, .movie], allowsMultipleSelection: true) { r in
             if case .success(let u) = r, !u.isEmpty { make(u.count) { f, step in var out: [PlanMaker.Brought] = []; for (i, x) in u.enumerated() { if let b = await PhotosIn.file(x, into: f, shelf: studio.shelf) { out.append(b) }; step(i + 1) }; return out } }
         }
+        .onAppear { if studio.pickAtOnce { studio.pickAtOnce = false; Task { try? await Task.sleep(for: .seconds(0.45)); picking = true } } }
         .alert("None of those could be read.", isPresented: $none) { Button("OK") {} } message: { Text("They may still be in iCloud. Open them in Photos first, then try again.") }
     }
     /// Three empty frames above the lamp: where the pictures will go.
@@ -114,7 +117,7 @@ struct PicturesStart: View {
         Task {
             var got = await get(id) { bringing = ($0, n) }
             guard !got.isEmpty else { bringing = nil; none = true; try? studio.shelf.delete(id); return }
-            var f = PlanMaker.film(pictures: got, wish: .init(shape: studio.prefs.shape), origin: clips ? .clips : .photos)
+            var f = PlanMaker.film(pictures: got, wish: .init(shape: PlanMaker.shape(for: got)), origin: clips ? .clips : .photos)
             f.id = id; got = []
             for i in f.scenes.indices { if let p = f.scenes[i].picture, p.kind == .clip, let l = p.clipLength, let u = Files(shelf: studio.shelf, film: id).url(p.file) { let want = min(l, 6); f.scenes[i].clipStart = await PhotosIn.bestMoment(u, length: l, want: want); f.scenes[i].length = want; f.scenes[i].keepsClipSound = true } }
             if clips { f.music?.volume = 0.35 }
@@ -133,9 +136,10 @@ struct VoiceStart: View {
     var body: some View {
         Page("From your voice", back: { rec.forget(); studio.path.removeLast() }) {
             VStack(alignment: .leading, spacing: 0) {
-                Headline(one: head.0, two: head.1, size: .big).padding(.top, 8)
+                Steps(all: [.story, .photos, .film], now: .story)
+                Headline(one: head.0, two: head.1, size: .big).padding(.top, 18)
                 if rec.state != .denied { RecordFace(rec: rec).padding(.top, 40) }
-                if rec.state == .denied { Denied(what: "the microphone", why: "Without it Stillway can’t hear you. You can still open a recording you already have.").padding(.top, 20) }
+                if rec.state == .denied { Denied("The microphone is off.", "Stillway can’t hear you without it. Turn it on in the iPhone’s Settings, or open a recording you already have.").padding(.top, 20) }
                 if case .trouble(let t) = rec.state { Aside(t).padding(.top, 20) }
             }.sides()
         } foot: {
@@ -150,7 +154,7 @@ struct VoiceStart: View {
         .fileImporter(isPresented: $files, allowedContentTypes: [.audio, .movie]) { r in if case .success(let u) = r { Task { if let c = await Sounds.audio(from: u) { build(c) } else { trouble = "That file has no sound Stillway can read." } } } }
         .alert(trouble ?? "", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} }
     }
-    var head: (String, String) { switch rec.state { case .recording: ("Listening.", "Take your time."); case .paused: ("Paused.", "Go on when you’re ready."); case .done: ("\(Say.length(rec.length).capitalizedFirst).", "Listen, or start over."); default: ("Tell it out loud.", "Your voice becomes the film.") } }
+    var head: (String, String) { switch rec.state { case .recording: ("Listening.", "Take your time."); case .paused: ("Paused.", "Go on when you’re ready."); case .done: ("\(Say.length(rec.length).capitalizedFirst).", "Listen, or start over."); default: ("Tell your story out loud.", "Then add photos to it.") } }
     func build(_ u: URL) {
         working = "Writing down your words"
         Task {
@@ -158,7 +162,7 @@ struct VoiceStart: View {
             try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
             guard (try? FileManager.default.copyItem(at: u, to: to)) != nil, let l = try? await AVURLAsset(url: to).load(.duration).seconds, l > 0.5 else { working = nil; trouble = "That recording couldn’t be opened."; return }
             let words = (try? await Listener.words(in: to)) ?? []
-            var f = PlanMaker.film(voice: n, length: l, words: words, wish: .init(shape: studio.prefs.shape)); f.id = id
+            var f = PlanMaker.film(voice: n, length: l, words: words, wish: .init()); f.id = id
             studio.add(f); working = nil; rec.forget(); studio.path = [.plan(id)]
             if words.isEmpty { studio.note = .init(text: "The words couldn’t be written down. Your recording is safe, and you can type captions yourself.") }
         }
@@ -206,32 +210,12 @@ struct RecordFoot: View {
 /// The person said no, and that's fine. Says what still works and where to change it.
 struct Denied: View {
     let what: String, why: String
+    init(_ what: String, _ why: String) { self.what = what; self.why = why }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Stillway may not use \(what).").titled()
+            Text(what).titled()
             Text(why).font(.body2).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
         }
     }
     static func settings() { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
-}
-
-struct Ideas: View {
-    @Environment(Studio.self) private var studio
-    var body: some View {
-        Page("Ideas") {
-            VStack(alignment: .leading, spacing: 0) {
-                Headline(one: "Start with one of these.", two: "Then make it yours.", size: .big).padding(.top, 8).padding(.bottom, 14)
-                ForEach(Starters.all) { s in
-                    Button { let f = PlanMaker.film(idea: s.line, wish: .init(length: s.length, shape: s.shape)); studio.add(f); studio.path = [.plan(f.id)] } label: {
-                        HStack(spacing: 18) {
-                            // A film that doesn't exist yet, in the shape it will have.
-                            Glow().aspectRatio(s.shape.ratio, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 5)).frame(width: 68, height: 68)
-                            VStack(alignment: .leading, spacing: 5) { Text(s.line).font(.lead).tracking(-0.35).foregroundStyle(Color.ink).multilineTextAlignment(.leading); Text("\(s.name), \(Say.length(s.length))").font(.small).foregroundStyle(Color.quiet) }
-                            Spacer(minLength: 0)
-                        }.padding(.vertical, 13).hair().contentShape(Rectangle())
-                    }.buttonStyle(Bare()).accessibilityIdentifier("idea-\(s.name)")
-                }
-            }.sides()
-        }
-    }
 }

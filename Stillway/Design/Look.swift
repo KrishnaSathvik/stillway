@@ -83,11 +83,11 @@ struct Mark: View {
 
 /// The lamp. One on a screen, never two.
 struct Lamp: ButtonStyle {
-    var wide = false
+    var wide = false, tight = false
     @Environment(\.isEnabled) private var on
     func makeBody(configuration c: Configuration) -> some View {
         c.label.font(.press).tracking(-0.2).lineLimit(1).minimumScaleFactor(0.8)
-            .padding(.horizontal, 24).frame(minHeight: 52).frame(maxWidth: wide ? .infinity : nil)
+            .padding(.horizontal, tight ? 14 : 24).frame(minHeight: 52).frame(maxWidth: wide ? .infinity : nil)
             .foregroundStyle(on ? Color.paper : Color.quiet).background(on ? Color.ink : Color.wash, in: Capsule())
             .scaleEffect(c.isPressed ? 0.975 : 1).opacity(c.isPressed ? 0.86 : 1).animation(.snappy(duration: 0.18), value: c.isPressed)
             .contentShape(Capsule())
@@ -99,6 +99,14 @@ struct Soft: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
         c.label.font(.strong).tracking(-0.2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 18).frame(minHeight: 44).frame(maxWidth: wide ? .infinity : nil)
             .foregroundStyle(Color.ink).background(Color.wash, in: Capsule()).opacity(c.isPressed ? 0.6 : 1).contentShape(Capsule())
+    }
+}
+/// Another way to begin, as big as the lamp but without its light.
+struct Ring: ButtonStyle {
+    var wide = false
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(.press).tracking(-0.2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 16).frame(minHeight: 52).frame(maxWidth: wide ? .infinity : nil)
+            .foregroundStyle(Color.ink).background(Color.paper, in: Capsule()).overlay(Capsule().strokeBorder(Color.faint.opacity(0.7), lineWidth: 1)).opacity(c.isPressed ? 0.6 : 1).contentShape(Capsule())
     }
 }
 /// Words you can press.
@@ -166,6 +174,56 @@ struct Sheet<Content: View>: View {
             }.sides().padding(.bottom, 14).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }.scrollBounceBehavior(.basedOnSize).background(Color.sheet).presentationDetents([.height(min(height + 20, 760))]).presentationCornerRadius(28).presentationBackground(Color.sheet).presentationDragIndicator(.hidden)
     }
+}
+
+/// Where you are on the way to a film. Green is finished, blue is now.
+struct Steps: View {
+    let all: [Step], now: Step; var done: (Step) -> Bool = { _ in false }
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ForEach(Array(all.enumerated()), id: \.element) { i, s in
+                let on = s == now, ok = done(s) && !on
+                VStack(alignment: .leading, spacing: 7) {
+                    Capsule().fill(on ? Color.here : ok ? Color.done : Color.line).frame(height: 3)
+                    HStack(spacing: 5) { if ok { Icon("checkmark", 10, .semibold).foregroundStyle(Color.done) } else { Text("\(i + 1)").monospacedDigit() }; Text(s.name) }.font(on ? .smallStrong : .small).foregroundStyle(on ? Color.ink : Color.quiet).lineLimit(1).minimumScaleFactor(0.7)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }.padding(.top, 8).accessibilityElement(children: .ignore).accessibilityLabel("Step \((all.firstIndex(of: now) ?? 0) + 1) of \(all.count), \(now.name)").accessibilityIdentifier("steps-\(now.rawValue)")
+    }
+}
+/// A choice that needs a sentence: what it is, and what it means for you.
+struct Way: View {
+    let title: String, about: String, icon: String, act: () -> Void
+    init(_ t: String, _ a: String, _ i: String, act: @escaping () -> Void) { title = t; about = a; icon = i; self.act = act }
+    var body: some View {
+        Button(action: act) {
+            HStack(spacing: 16) {
+                Icon(icon, 19, .light).frame(width: 46, height: 46).overlay(Circle().strokeBorder(Color.line, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 2) { Text(title).font(.strong); Text(about).font(.small).foregroundStyle(Color.quiet).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
+                Spacer(minLength: 4); Icon("chevron.right", 12, .medium).foregroundStyle(Color.faint)
+            }.foregroundStyle(Color.ink).padding(.vertical, 14).hair().contentShape(Rectangle())
+        }.buttonStyle(Bare())
+    }
+}
+/// A row that opens what fewer people need, right where it is.
+struct More<Content: View>: View {
+    let title: String, detail: String; @Binding var open: Bool; @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(.smooth(duration: 0.28)) { open.toggle() } } label: {
+                HStack(spacing: 12) {
+                    Text(title).font(.body2).tracking(-0.2).foregroundStyle(Color.ink).layoutPriority(1); Spacer(minLength: 8)
+                    if !open { Text(detail).font(.body2).tracking(-0.2).foregroundStyle(Color.quiet).lineLimit(1) }
+                    Icon("chevron.down", 12, .medium).foregroundStyle(Color.faint).rotationEffect(.degrees(open ? 180 : 0))
+                }.frame(minHeight: 56).hair().contentShape(Rectangle())
+            }.buttonStyle(Bare()).accessibilityValue(open ? "Open" : detail).accessibilityIdentifier("more-choices")
+            if open { content.padding(.leading, 16).transition(.opacity) }
+        }
+    }
+}
+extension View {
+    /// Fades out at the right edge, so it's clear there is more to the side.
+    func goesOn() -> some View { mask { HStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 44) } } }
 }
 
 // MARK: Rows

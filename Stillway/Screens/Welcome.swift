@@ -10,12 +10,12 @@ struct Welcome: View {
     private let shots = [(4, 0.36), (6, 0.58), (8, 1.0)]
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width, slope = w / 2 / 172
+            let w = g.size.width, slope = w / 2 / 172, small = g.size.height < 720
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) { Mark(); Text("Stillway").font(.brand).tracking(-0.4) }.foregroundStyle(Color.ink).frame(height: 50)
-                Headline(one: "Say it in a sentence.", two: "Watch it as a film.").padding(.top, 18)
-                Text("Your photos, clips and voice become a film you can keep changing. It all happens on your iPhone.").font(.body2).foregroundStyle(Color.quiet).lineSpacing(3).padding(.top, 14).fixedSize(horizontal: false, vertical: true)
-                Button { studio.prefs.welcomed = true } label: { HStack(spacing: 10) { Text("Make a film"); Icon("arrow.right", 16, .medium) } }.buttonStyle(Lamp()).padding(.top, 26).frame(maxWidth: .infinity).accessibilityIdentifier("start")
+                Headline(one: "Turn your photos", two: "into a short film.").padding(.top, small ? 6 : 18)
+                VStack(alignment: .leading, spacing: small ? 7 : 10) { step(1, "Pick your photos."); step(2, "Say what happened. A voice reads it."); step(3, "Watch it, change it, save it.") }.padding(.top, small ? 12 : 18)
+                Button { studio.prefs.welcomed = true } label: { HStack(spacing: 10) { Text("Make a film"); Icon("arrow.right", 16, .medium) } }.buttonStyle(Lamp()).padding(.top, small ? 16 : 26).frame(maxWidth: .infinity).accessibilityIdentifier("start")
                 ZStack(alignment: .top) {
                     Cone(slope: slope, warm: 176, on: lit ? 1 : 0)
                     ForEach(Array(shots.enumerated()).reversed(), id: \.offset) { i, s in
@@ -26,11 +26,17 @@ struct Welcome: View {
             }.sides()
         }.ignoresSafeArea(edges: .bottom)
         .overlay(alignment: .bottom) {
-                Button { watching = true } label: { HStack(spacing: 9) { Image(systemName: "play.fill").font(.system(size: 12)); Text("Watch an example") } }.buttonStyle(Glass()).padding(.bottom, 16).accessibilityIdentifier("example")
+            VStack(spacing: 12) {
+                Button { watching = true } label: { HStack(spacing: 9) { Image(systemName: "play.fill").font(.system(size: 12)); Text("Watch an example") } }.buttonStyle(Glass()).accessibilityIdentifier("example")
+                Text("Free, no account. Your photos stay on your iPhone.").font(.small).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 20)
+            }.padding(.bottom, 12).padding(.top, 60).frame(maxWidth: .infinity).background { LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
         }
         .background(Color.paper).onAppear { withAnimation(still ? nil : .smooth(duration: 1.1)) { lit = true } }
         .fullScreenCover(isPresented: $watching) { Cinema(film: studio[Example.id] ?? Example.film()) }
     }
+}
+extension Welcome {
+    func step(_ n: Int, _ t: String) -> some View { HStack(alignment: .firstTextBaseline, spacing: 12) { Text("\(n)").font(.small).monospacedDigit().foregroundStyle(Color.faint).frame(width: 10, alignment: .leading); Text(t).font(.body2).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true) }.accessibilityElement(children: .combine) }
 }
 /// White on a photo.
 struct Glass: ButtonStyle { func makeBody(configuration c: Configuration) -> some View { c.label.font(.strong).foregroundStyle(Color(white: 0.06)).padding(.horizontal, 20).frame(minHeight: 46).background(.white, in: Capsule()).opacity(c.isPressed ? 0.8 : 1) } }
