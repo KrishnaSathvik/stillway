@@ -11,18 +11,20 @@ start)
   sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
   runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.platform=="iOS" and .isAvailable and (.version|startswith("26")))]|last.identifier')
   sim=$(xcrun simctl create Stillway com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime"); echo "SIM=$sim" >> "$GITHUB_ENV"; xcrun simctl boot "$sim"; echo none > .git/built
+  # The smallest iPhone that runs iOS 26, to see that everything fits.
+  for t in iPhone-SE-3rd-generation iPhone-13-mini iPhone-16e; do small=$(xcrun simctl create Small com.apple.CoreSimulator.SimDeviceType.$t "$runtime" 2>/dev/null) && { echo "small: $t"; echo "SMALL=$small" >> "$GITHUB_ENV"; break; }; done
   # The work is asked for on two kinds of Mac. The one that begins first does it, the other goes home.
   first=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[]|select(.status=="in_progress")]|sort_by(.started_at)|first|.name'); [[ -z "$first" || "$first" == *"($ON)"* ]] || { echo "$first is on it."; touch .git/over; };;
 round)
   [ -f .git/over ] && exit 0
   # Whatever the last round made and didn't hand over yet.
   for d in given shots; do [ -n "$(ls $d 2>/dev/null)" ] && scripts/hand.sh $d "HANDED $d" && rm -rf $d; done
-  for i in $(seq 100); do
+  for i in $(seq 330); do
     git fetch -q origin "$BRANCH" 2>/dev/null; 
     if [ "${LANE:-main}" = tests ]; then mine='\[tests\]|\[stop all\]'; else mine='\[bench\]|\[build\]|\[pictures\]|\[release\]|\[film\]|\[tests here\]|\[stop\]|\[stop all\]'; fi
     # The newest commit that's meant for this Mac and that it hasn't done.
     new=$(git log -12 --format='%H %s' FETCH_HEAD | grep -E "$mine" | head -1 | cut -d' ' -f1); [ -n "$new" ] && message=$(git log -1 --format=%B $new) && ! grep -q "$new" .git/built && break
-    [ $i = 100 ] && { echo "Nobody needs this Mac any more."; touch .git/over; exit 0; }
+    [ $i = 330 ] && { echo "Nobody needs this Mac any more."; touch .git/over; exit 0; }
     sleep 12
   done
   # Another Mac took over, or the work is done.
