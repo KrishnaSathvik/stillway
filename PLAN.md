@@ -49,7 +49,7 @@ Until a service is connected, scenes simply ask for a photo or a clip.
 See `docs/LEFT-OUT.md`.
 
 ## How it is built
-- `Packages/StillwayKit`: films, plans, timing, the change box, prices and limits, the services. No screens. Tested on Linux and Mac.
+- `Packages/StillwayKit`: films, plans, timing, the change box, prices and limits, the services. No screens. Tested on Linux.
 - `Stillway/Engine`: the film maker (pictures, movement, sound, captions) and the phone's voices, speech and photos.
 - `Stillway/Screens`, `Stillway/Design`: SwiftUI.
 - The film you watch and the film you save come from the same code, so they can't differ.
